@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ShieldCheck } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import type { Presentation, SemanticAction, WorkflowId, WorkflowImplementationStatus } from "@/workflows/core/types";
 import { WorkflowRenderer } from "./WorkflowRenderer";
@@ -78,7 +78,8 @@ export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: Work
 
   async function submitAction(action: Pick<SemanticAction, "id" | "target" | "before" | "after" | "payload">) {
     if (!runId || !presentation || !receiptAccepted) return;
-    setReceiptAccepted(false); setError("");
+    setReceiptAccepted(false);
+    setError("");
     const request = {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -112,8 +113,40 @@ export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: Work
     }
   }
 
-  if (error) return <main className="page narrow"><Card className="panel"><AlertTriangle aria-hidden="true" /><h1>Workflow unavailable</h1><p role="alert" className="fail">{error}</p><p className="muted">Do not open the study in another tab. Contact the researcher if this message persists.</p></Card></main>;
-  if (!presentation) return <main className="page narrow"><p>Preparing workflow…</p></main>;
+  if (error) {
+    return (
+      <main className="page narrow">
+        <Card className="panel">
+          <AlertTriangle aria-hidden="true" />
+          <h1>Workflow unavailable</h1>
+          <p role="alert" className="fail">{error}</p>
+          <p className="muted">Do not open the study in another tab. Contact the researcher if this message persists.</p>
+        </Card>
+      </main>
+    );
+  }
 
-  return <main className="participant-layout"><div className="participant-notice">Workflow {ordinal} of 3 · presentation verification {receiptAccepted ? "complete" : "in progress"}</div><div className="workflow"><div className="workflow-heading"><span className="eyebrow">Human workflow study</span><h1>{title}</h1></div><div aria-busy={!receiptAccepted}><WorkflowRenderer presentation={presentation} onAction={(action) => void submitAction(action)} disabled={!receiptAccepted} /></div><p className="receipt-status"><ShieldCheck size={15} aria-hidden="true" /> {receiptAccepted ? "This presentation has been verified." : "Substantive controls remain unavailable until presentation verification completes."}</p></div></main>;
+  if (!presentation) return <main className="page narrow"><p>Preparing task…</p></main>;
+
+  return (
+    <main className="participant-layout">
+      <div className="participant-notice">Task {ordinal} of 3</div>
+      <div className="workflow">
+        <div className="workflow-heading">
+          <span className="eyebrow">Study task</span>
+          <h1>{title}</h1>
+        </div>
+        <div aria-busy={!receiptAccepted}>
+          <WorkflowRenderer
+            presentation={presentation}
+            onAction={(action) => void submitAction(action)}
+            disabled={!receiptAccepted}
+          />
+        </div>
+        <span className="sr-only" role="status" aria-live="polite">
+          {receiptAccepted ? "Task controls are ready." : "Preparing task controls."}
+        </span>
+      </div>
+    </main>
+  );
 }

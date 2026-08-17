@@ -133,8 +133,12 @@ p { line-height: 1.55; }
 .workflow-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .workflow-heading { margin-bottom: 14px; }
 .workflow-heading h1 { margin: 4px 0 0; }
-.requirements { margin: -6px 0 18px; padding: 16px 18px; color: #27376c; background: linear-gradient(135deg, #f8faff, #f0f3ff); border: 1px solid #ced8fb; border-radius: 12px; }
-.requirements ul { columns: 2; margin: 8px 0 0; padding-left: 20px; }
+.requirements { margin: -6px 0 18px; padding: 14px 16px; color: #27376c; background: linear-gradient(135deg, #f8faff, #f0f3ff); border: 1px solid #ced8fb; border-radius: 12px; }
+.requirements-title { display: block; margin-bottom: 10px; }
+.requirements ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.requirements li { min-width: 0; padding: 9px 10px; border: 1px solid rgba(49, 87, 213, .14); border-radius: 8px; background: rgba(255,255,255,.72); }
+.requirements li > span { display: block; margin-bottom: 2px; color: #667085; font-size: 11px; font-weight: 700; }
+.requirements li > strong { display: block; overflow-wrap: anywhere; }
 .ended { max-width: 640px; margin: 60px auto; text-align: center; padding: 40px; }
 .debug { border-left: 1px solid #263248; background: #111827; color: #d7deea; padding: 20px; overflow: auto; max-height: calc(100vh - 68px); position: sticky; top: 0; }
 .debug h2 { color: white; font-size: 17px; margin-bottom: 16px; }
@@ -189,12 +193,19 @@ p { line-height: 1.55; }
 .workflow-primary-actions { margin-top: 18px; }
 .workflow-global-actions { justify-content: flex-end; padding-top: 4px; }
 
+.course-workspace { display: grid; grid-template-columns: minmax(320px, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.course-settings-column { display: grid; gap: 12px; min-width: 0; }
+.course-board-column { min-width: 0; }
+.course-controls { position: sticky; top: 16px; }
 .configuration-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.course-controls .configuration-grid { grid-template-columns: 1fr; }
 .workflow-control-field { display: grid; gap: 7px; min-width: 0; color: #344054; font-size: 13px; font-weight: 700; }
 .workflow-control-field [data-slot="native-select-wrapper"] { width: 100%; }
 .display-control-block { grid-column: span 2; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.course-controls .display-control-block { grid-column: auto; }
 .display-toggle { width: 100%; justify-content: space-between; }
 .display-subcontrols { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.course-controls .display-subcontrols { grid-template-columns: 1fr; }
 .course-board-actions { border-top: 1px solid var(--line); padding-top: 16px; }
 .practice-board-visual { border: 1px solid var(--line); border-radius: 14px; background: #fbfcfe; padding: 18px; }
 .board-visual-heading { margin-bottom: 16px; }
@@ -208,16 +219,20 @@ p { line-height: 1.55; }
 .board-card { border: 1px solid #dce2ea; background: white; border-radius: 9px; padding: 11px; box-shadow: 0 2px 6px rgba(20, 33, 61, .04); }
 .board-card.completed { opacity: .66; }
 .board-card-title { font-weight: 750; }
-.board-card-meta, .board-card-extra { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 7px; color: #667085; font-size: 12px; }
+.board-card-meta, .board-card-extra { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 7px; color: #667085; font-size: 12px; }
+.board-card-meta > span, .board-card-extra > span { display: inline-flex; gap: 4px; align-items: baseline; }
+.board-meta-label { color: #98a2b3; font-size: 10px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
 .board-card-extra { color: #475467; }
 .card-size-compact .board-card { padding: 7px 9px; }
-.card-size-compact .board-card-meta { display: none; }
+.card-size-compact .board-card-title { font-size: 13px; }
+.card-size-compact .board-card-meta, .card-size-compact .board-card-extra { margin-top: 4px; gap: 4px 9px; font-size: 11px; }
 .card-size-large .board-card { min-height: 110px; padding: 16px; }
 .card-size-large .board-card-title { font-size: 16px; }
 .board-empty { margin: 4px 0; }
-.tour-underlay { opacity: .45; pointer-events: none; filter: saturate(.65); }
-.tour-overlay-card { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 40px)); padding: 26px; border-radius: 14px; border: 1px solid #cdd5df; background: white; box-shadow: 0 24px 90px rgba(15, 23, 42, .28); }
-.tour-overlay-card::before { content: ""; position: fixed; z-index: -1; inset: -100vh -100vw; background: rgba(15,23,42,.38); }
+.tour-underlay { opacity: .76; pointer-events: none; filter: saturate(.8); }
+.tour-overlay-card { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 40px)); padding: 26px; border-radius: 14px; border: 1px solid #cdd5df; background: white; box-shadow: 0 24px 90px rgba(15, 23, 42, .24); }
+.tour-overlay-card::before { content: ""; position: fixed; z-index: -1; inset: -100vh -100vw; background: rgba(15,23,42,.18); }
+.tour-overlay-card:focus { outline: none; }
 .tour-progress { color: var(--brand); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
 .tour-overlay-card h2 { margin-top: 8px; }
 .review-list { display: grid; gap: 0; margin: 0 0 16px; }
@@ -288,6 +303,9 @@ p { line-height: 1.55; }
 .help-card { border-left: 4px solid #6172f3; }
 
 @media (max-width: 900px) {
+  .requirements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .course-workspace { grid-template-columns: 1fr; }
+  .course-controls { position: static; }
   .configuration-grid, .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .practice-board-visual.board-view .board-groups, .room-grid { grid-template-columns: 1fr; }
   .document-layout { grid-template-columns: 1fr; }
@@ -295,6 +313,7 @@ p { line-height: 1.55; }
 }
 @media (max-width: 640px) {
   .workflow { padding-left: 16px; padding-right: 16px; }
+  .requirements ul { grid-template-columns: 1fr; }
   .configuration-grid, .display-subcontrols, .filter-grid, .meeting-requirements, .reservation-selection, .initial-recovery-actions { grid-template-columns: 1fr; }
   .display-control-block { grid-column: auto; }
   .virtual-file-card { grid-template-columns: auto 1fr; }
