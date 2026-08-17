@@ -1,34 +1,50 @@
 import { z } from "zod";
-import { ATTRIBUTE_IDS, PLAN_IDS } from "@/workflows/c03/types";
+import { SEMANTIC_ACTION_FAMILIES, WORKFLOW_IDS } from "@/workflows/core/types";
 
-export const c03ConditionSchema = z.object({
-  routePosition: z.enum(["RP-A", "RP-B"]),
-  planOrder: z.enum(["PO-1", "PO-2", "PO-3", "PO-4"]),
-});
+export const workflowIdSchema = z.enum(WORKFLOW_IDS);
+export const tabNonceSchema = z.string().min(32).max(200);
+
+export const startWorkflowSchema = z.object({ tabNonce: tabNonceSchema });
 
 export const presentationReceiptSchema = z.object({
   runId: z.string().uuid(),
-  presentationId: z.string().min(1).max(100),
-  tabNonce: z.string().min(16).max(200),
-  representationVersion: z.literal("c03-view-1"),
-  visibleContentIds: z.array(z.string().min(1)).max(50),
-  availableActions: z.array(z.object({
-    id: z.string().min(1),
-    targetId: z.string().optional(),
-  })).max(30),
-  displayOrder: z.array(z.string().min(1)).max(12),
+  presentationId: z.string().min(1).max(160),
+  tabNonce: tabNonceSchema,
+  renderedSemanticInformationIds: z.array(z.string().min(1).max(200)).max(500),
+  renderedSemanticActionIds: z.array(z.string().min(1).max(200)).max(200),
   viewport: z.object({ width: z.number().int().positive(), height: z.number().int().positive() }),
-  clientTimestamp: z.string().datetime(),
+  clientMonotonicTimestamp: z.number().finite().nonnegative(),
 });
 
 export const semanticActionSchema = z.object({
   runId: z.string().uuid(),
-  presentationId: z.string().min(1).max(100),
-  tabNonce: z.string().min(16).max(200),
+  presentationId: z.string().min(1).max(160),
+  tabNonce: tabNonceSchema,
   idempotencyKey: z.string().uuid(),
-  actionId: z.string().min(1),
-  targetId: z.union([z.enum(PLAN_IDS), z.enum(ATTRIBUTE_IDS)]).optional(),
-  clientTimestamp: z.string().datetime(),
+  actionId: z.string().min(1).max(200),
+  target: z.string().min(1).max(200).optional(),
+  before: z.json().optional(),
+  after: z.json().optional(),
+  payload: z.json().optional(),
+  clientMonotonicTimestamp: z.number().finite().nonnegative(),
 });
 
-export const participantCodeSchema = z.object({ code: z.string().trim().min(8).max(80) });
+export const semanticActionFamilySchema = z.enum(SEMANTIC_ACTION_FAMILIES);
+
+export const participantCodeSchema = z.object({
+  code: z.string().trim().min(8).max(80),
+  browser: z.object({
+    family: z.enum(["Chrome", "Edge"]),
+    version: z.string().min(1).max(40),
+    viewportWidth: z.number().int().min(1280),
+    viewportHeight: z.number().int().min(800),
+    devicePixelRatio: z.number().positive().max(10),
+  }),
+});
+
+export const practiceCompletionSchema = z.object({
+  taskCardOpened: z.literal(true),
+  backUsed: z.literal(true),
+  cannotCompleteCancelled: z.literal(true),
+  completed: z.literal(true),
+});

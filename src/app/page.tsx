@@ -1,44 +1,27 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, LockKeyhole } from "lucide-react";
+import { ArrowRight, CheckCircle2, FlaskConical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-
-const workflows = ["C03", "C04", "C08", "C18", "C19", "C20"];
+import { WORKFLOW_IDS } from "@/workflows/core/types";
+import { workflowRegistry } from "@/workflows/core/registry";
 
 export default function Home() {
-  return (
-    <main className="page">
-      <span className="eyebrow">Study application</span>
-      <h1>Human workflow data collection</h1>
-      <p className="lead">
-        A deliberately narrow research application for six fixed web-usability workflows. C03 is available for researcher testing; the remaining modules are held until their exact specifications are frozen.
-      </p>
-      <div className="grid three" style={{ marginTop: 34 }}>
-        {workflows.map((workflow) => {
-          const ready = workflow === "C03";
-          return (
-            <Card className="status-card" key={workflow}>
-              <CardHeader className="status-line"><CardTitle>{workflow}</CardTitle><Badge variant={ready ? "default" : "secondary"}>{ready ? "Testing" : "Blocked"}</Badge></CardHeader>
-              <CardContent className="muted">
-                {ready ? "Plan selection: state machine, observations, measures, and fixtures implemented." : "Awaiting exact interaction, observation, coding, derivation, and reference-trace specifications."}
-              </CardContent>
-              <CardFooter className="status-card-footer">
-              {ready ? (
-                <Button asChild><Link href="/admin/preview/c03">Open C03 preview <ArrowRight /></Link></Button>
-              ) : (
-                <Button variant="outline" disabled><LockKeyhole /> Not implementable</Button>
-              )}
-              </CardFooter>
-            </Card>
-          );
-        })}
-      </div>
-      <Card className="panel boundary-card" style={{ marginTop: 24 }}>
-        <div className="status-line"><h2>Implementation boundary</h2><CheckCircle2 color="#067647" /></div>
-        <p className="muted">This build collects human semantic action traces only. LLM profiles, screenshots, prompting, API calls, and model execution are intentionally outside this application.</p>
-      </Card>
-      <p style={{ marginTop: 24 }}><Button variant="outline" size="lg" asChild><Link href="/study/practice">Run participant practice and C03 demo <ArrowRight /></Link></Button></p>
-    </main>
-  );
+  return <main className="page">
+    <span className="eyebrow">Human data-collection application</span>
+    <h1>Three frozen workflow instruments</h1>
+    <p className="lead">The Course / Configuration, Information / Decision, and Troubleshooting / Recovery workflows are implemented against the shared frozen observation contract and reference-trace suite.</p>
+    <div className="grid three" style={{ marginTop: 34 }}>
+      {WORKFLOW_IDS.map((workflowId) => {
+        const workflowModule = workflowRegistry.get(workflowId)!;
+        return <Card className="status-card" key={workflowId}>
+          <CardHeader className="status-line"><CardTitle><h2>{workflowModule.metadata.title}</h2></CardTitle><Badge>Conformance ready</Badge></CardHeader>
+          <CardContent className="muted">Version {workflowModule.metadata.workflowVersion} · {workflowModule.referenceFixtures.length} frozen conformance fixtures.</CardContent>
+          <CardFooter className="status-card-footer"><Button asChild variant="outline"><Link href={`/admin/preview/${workflowId}`}>Open researcher preview <ArrowRight /></Link></Button></CardFooter>
+        </Card>;
+      })}
+    </div>
+    <Card className="panel boundary-card" style={{ marginTop: 24 }}><div className="status-line"><h2>Application boundary</h2><CheckCircle2 color="#067647" /></div><p className="muted">This application supports pseudonymous human study collection only. It contains no model APIs, agent execution, prompting, facet inference, or behavioral-fidelity calculation.</p></Card>
+    <p style={{ marginTop: 24 }}><Button asChild size="lg"><Link href="/study">Participant study-code entry <ArrowRight /></Link></Button> <Button asChild variant="outline" size="lg"><Link href="/admin/fixtures"><FlaskConical /> Reference fixtures</Link></Button></p>
+  </main>;
 }

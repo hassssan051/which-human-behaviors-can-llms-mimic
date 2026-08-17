@@ -4,25 +4,34 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { database } from "@/db/client";
 import {
-  cohortClassifications, cohorts, consents, derivedMeasures, facetSums, familiarityResponses,
-  participants, semanticEvents, surveyResponses, transferRecords, workflowAssignments, workflowRuns,
+  cohorts,
+  derivedMeasures,
+  facetScores,
+  familiarityResponses,
+  participants,
+  presentationReceipts,
+  surveyResponses,
+  transferRecords,
+  workflowAssignments,
+  workflowObservations,
+  workflowPresentations,
+  workflowRuns,
 } from "@/db/schema";
+import { assertActiveWorkflowUniverse, assertExportScope, csv, sha256 } from "@/lib/study/export";
+import { assertSameOrigin } from "@/lib/study/request-security";
 import { requireResearcher } from "@/lib/supabase/server";
-import { c03Module } from "@/workflows/c03/module";
+import { workflowRegistry } from "@/workflows/core/registry";
+import { WORKFLOW_IDS } from "@/workflows/core/types";
 
-const inputSchema = z.object({ cohortId: z.string().uuid(), exportVersion: z.string().min(1).max(40).default("1.0.0") });
-
-function csv(rows: Array<Record<string, unknown>>) {
-  if (!rows.length) return "";
-  const headers = Object.keys(rows[0]);
-  const cell = (value: unknown) => {
-    const text = value === null || value === undefined ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
-    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  };
-  return `${headers.join(",")}\n${rows.map((row) => headers.map((header) => cell(row[header])).join(",")).join("\n")}\n`;
-}
+const inputSchema = z.object({
+  cohortId: z.string().uuid(),
+  exportVersion: z.string().min(1).max(40).default("2.0.0"),
+  scope: z.enum(["study", "test"]).default("study"),
+});
 
 export async function POST(request: Request) {
+  try { assertSameOrigin(request); }
+  catch { return NextResponse.json({ error: "origin_rejected" }, { status: 403 }); }
   try { await requireResearcher(); }
   catch { return NextResponse.json({ error: "unauthorized" }, { status: 401 }); }
   const parsed = inputSchema.safeParse(await request.json());
@@ -30,54 +39,123 @@ export async function POST(request: Request) {
   const db = database();
   const [cohort] = await db.select().from(cohorts).where(eq(cohorts.id, parsed.data.cohortId)).limit(1);
   if (!cohort) return NextResponse.json({ error: "cohort_not_found" }, { status: 404 });
+  try { assertExportScope(cohort.phase, parsed.data.scope); }
+  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "export_scope_mismatch" }, { status: 409 }); }
+
   const participantRows = await db.select({
-    participantId: participants.id, participantReference: participants.reference, active: participants.active,
-    issuedAt: participants.issuedAt, withdrawnAt: participants.withdrawnAt,
+    participantId: participants.id,
+    participantReference: participants.reference,
+    currentStage: participants.currentStage,
+    currentWorkflowOrdinal: participants.currentWorkflowOrdinal,
+    issuedAt: participants.issuedAt,
+    practiceCompletedAt: participants.practiceCompletedAt,
+    completedAt: participants.completedAt,
+    withdrawnAt: participants.withdrawnAt,
   }).from(participants).where(eq(participants.cohortId, cohort.id));
   const participantIds = participantRows.map((row) => row.participantId);
   const assignmentRows = participantIds.length ? await db.select().from(workflowAssignments).where(inArray(workflowAssignments.participantId, participantIds)) : [];
   const runRows = participantIds.length ? await db.select().from(workflowRuns).where(inArray(workflowRuns.participantId, participantIds)) : [];
+  try { assertActiveWorkflowUniverse([...assignmentRows.map((row) => row.workflowId), ...runRows.map((row) => row.workflowId)]); }
+  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "invalid_workflow_universe" }, { status: 409 }); }
   const runIds = runRows.map((row) => row.id);
   const measureRows = runIds.length ? await db.select().from(derivedMeasures).where(inArray(derivedMeasures.runId, runIds)) : [];
-  const eventRows = runIds.length ? await db.select().from(semanticEvents).where(inArray(semanticEvents.runId, runIds)).orderBy(asc(semanticEvents.runId), asc(semanticEvents.sequence)) : [];
+  const observationRows = runIds.length ? await db.select().from(workflowObservations).where(inArray(workflowObservations.runId, runIds)).orderBy(asc(workflowObservations.runId), asc(workflowObservations.observationIndex)) : [];
+  const presentationRows = runIds.length ? await db.select().from(workflowPresentations).where(inArray(workflowPresentations.runId, runIds)).orderBy(asc(workflowPresentations.runId), asc(workflowPresentations.ordinal)) : [];
+  const receiptRows = runIds.length ? await db.select().from(presentationReceipts).where(inArray(presentationReceipts.runId, runIds)) : [];
   const responseRows = participantIds.length ? await db.select().from(surveyResponses).where(inArray(surveyResponses.participantId, participantIds)) : [];
-  const facetRows = participantIds.length ? await db.select().from(facetSums).where(inArray(facetSums.participantId, participantIds)) : [];
+  const facetRows = participantIds.length ? await db.select().from(facetScores).where(inArray(facetScores.participantId, participantIds)) : [];
   const familiarityRows = participantIds.length ? await db.select().from(familiarityResponses).where(inArray(familiarityResponses.participantId, participantIds)) : [];
-  const consentRows = participantIds.length ? await db.select().from(consents).where(inArray(consents.participantId, participantIds)) : [];
-  const classificationRows = await db.select().from(cohortClassifications).where(eq(cohortClassifications.cohortId, cohort.id));
-  const manifest = {
-    exportVersion: parsed.data.exportVersion,
-    generatedAt: new Date().toISOString(),
-    cohort: { id: cohort.id, name: cohort.name, phase: cohort.phase, surveyMode: cohort.surveyMode, lockedAt: cohort.lockedAt },
-    contentVersions: { consentContentId: cohort.consentContentId, debriefContentId: cohort.debriefContentId },
-    workflowVersions: [...new Set(assignmentRows.map((row) => `${row.workflowId}:${row.workflowVersion}`))],
-    counts: { participants: participantRows.length, assignments: assignmentRows.length, runs: runRows.length, events: eventRows.length, measures: measureRows.length },
-    exclusionsPreserved: true,
-    secretsExcluded: ["access_code_hash", "access_code", "session_secret", "code_pepper", "database_credentials"],
+  const receiptByPresentation = new Map(receiptRows.map((receipt) => [receipt.presentationId, receipt]));
+
+  const workflowCodebook = Object.fromEntries(WORKFLOW_IDS.map((id) => [id, workflowRegistry.get(id)!.metadata]));
+  const actionCodebook = Object.fromEntries(WORKFLOW_IDS.map((id) => [id, workflowRegistry.get(id)!.observationManifest.actionIds]));
+  const informationCodebook = Object.fromEntries(WORKFLOW_IDS.map((id) => [id, workflowRegistry.get(id)!.observationManifest.informationUnitIds]));
+  const measureCodebook = Object.fromEntries(WORKFLOW_IDS.map((id) => [id, workflowRegistry.get(id)!.measureManifest.definitions]));
+  const qualityRows = runRows.map((run) => ({
+    runId: run.id,
+    participantId: run.participantId,
+    workflowId: run.workflowId,
+    disposition: run.disposition,
+    endingStatus: run.endingStatus,
+    qualityStatus: run.qualityStatus,
+    technicalReason: run.technicalReason,
+  }));
+  const evidenceJsonl = presentationRows.map((row) => {
+    const receipt = receiptByPresentation.get(row.id);
+    return JSON.stringify({
+      presentation: row.presentation,
+      acceptedReceipt: receipt ? {
+        id: receipt.id,
+        renderedInformationIds: receipt.renderedInformationIds,
+        renderedActionIds: receipt.renderedActionIds,
+        viewport: { width: receipt.viewportWidth, height: receipt.viewportHeight },
+        clientMonotonicTimestamp: receipt.clientMonotonicTimestamp,
+        acceptedAt: receipt.acceptedAt,
+      } : null,
+    });
+  }).join("\n") + (presentationRows.length ? "\n" : "");
+
+  const textFiles: Record<string, string> = {
+    "participants.csv": csv(participantRows),
+    "workflow_assignments.csv": csv(assignmentRows),
+    "workflow_runs.csv": csv(runRows.map((run) => ({
+      id: run.id,
+      participantId: run.participantId,
+      assignmentId: run.assignmentId,
+      workflowId: run.workflowId,
+      workflowVersion: run.workflowVersion,
+      observationSchemaVersion: run.observationSchemaVersion,
+      derivationVersion: run.derivationVersion,
+      representationVersion: run.representationVersion,
+      currentPresentationId: run.currentPresentationId,
+      lastObservationIndex: run.lastObservationIndex,
+      goalCurrent: run.goalCurrent,
+      goalAchievedEver: run.goalAchievedEver,
+      commitmentState: run.commitmentState,
+      endingStatus: run.endingStatus,
+      qualityStatus: run.qualityStatus,
+      disposition: run.disposition,
+      technicalReason: run.technicalReason,
+      startedAt: run.startedAt,
+      endedAt: run.endedAt,
+    }))),
+    "derived_measures.csv": csv(measureRows),
+    "survey_responses.csv": csv(responseRows),
+    "facet_scores.csv": csv(facetRows),
+    "familiarity_responses.csv": csv(familiarityRows),
+    "observations.jsonl": observationRows.map((row) => JSON.stringify(row.observation)).join("\n") + (observationRows.length ? "\n" : ""),
+    "presentation_evidence.jsonl": evidenceJsonl,
+    "workflow-codebook.json": JSON.stringify(workflowCodebook, null, 2),
+    "action-codebook.json": JSON.stringify(actionCodebook, null, 2),
+    "information-unit-codebook.json": JSON.stringify(informationCodebook, null, 2),
+    "measure-codebook.json": JSON.stringify(measureCodebook, null, 2),
+    "quality-and-exclusion-summary.csv": csv(qualityRows),
   };
-  const jsonl = eventRows.map((row) => JSON.stringify(row)).join("\n") + (eventRows.length ? "\n" : "");
+  const checksums = Object.fromEntries(Object.entries(textFiles).map(([name, value]) => [name, sha256(value)]));
+  const manifest = {
+    applicationVersion: "0.2.0-three-workflow-foundation",
+    exportVersion: parsed.data.exportVersion,
+    exportScope: parsed.data.scope,
+    generatedAt: new Date().toISOString(),
+    cohort: { id: cohort.id, name: cohort.name, phase: cohort.phase, status: cohort.status, surveyMode: cohort.surveyMode },
+    consentVersionId: cohort.consentContentId,
+    workflowVersions: cohort.workflowVersions,
+    observationSchemaVersions: Object.fromEntries(WORKFLOW_IDS.map((id) => [id, workflowRegistry.get(id)!.metadata.observationSchemaVersion])),
+    derivationVersions: Object.fromEntries(WORKFLOW_IDS.map((id) => [id, workflowRegistry.get(id)!.metadata.derivationVersion])),
+    scoringVersions: ["gendermag-facet-survey-2024"],
+    checksums,
+    secretsExcluded: ["access_code_hash", "study_code", "session_cookie", "authentication_credentials", "supabase_secrets", "ip_address"],
+  };
   const files: Record<string, Uint8Array> = {
     "manifest.json": strToU8(JSON.stringify(manifest, null, 2)),
-    "participants.csv": strToU8(csv(participantRows)),
-    "assignments.csv": strToU8(csv(assignmentRows)),
-    "runs.csv": strToU8(csv(runRows.map((row) => ({
-      id: row.id, participantId: row.participantId, assignmentId: row.assignmentId,
-      workflowId: row.workflowId, workflowVersion: row.workflowVersion, schemaVersion: row.schemaVersion,
-      representationVersion: row.representationVersion, currentPresentationId: row.currentPresentationId,
-      lastSequence: row.lastSequence, disposition: row.disposition, exclusionReason: row.exclusionReason,
-      startedAt: row.startedAt, endedAt: row.endedAt,
-    })))),
-    "measures.csv": strToU8(csv(measureRows)),
-    "survey_responses.csv": strToU8(csv(responseRows)),
-    "facet_sums.csv": strToU8(csv(facetRows)),
-    "familiarity.csv": strToU8(csv(familiarityRows)),
-    "consents.csv": strToU8(csv(consentRows)),
-    "cohort_classifications.csv": strToU8(csv(classificationRows)),
-    "semantic_traces.jsonl": strToU8(jsonl),
-    "codebooks/c03-events.json": strToU8(JSON.stringify(c03Module.observationManifest, null, 2)),
-    "codebooks/value-status.json": strToU8(JSON.stringify(["observed", "not_applicable", "technical_invalid", "trace_invalid", "pending"], null, 2)),
+    ...Object.fromEntries(Object.entries(textFiles).map(([name, value]) => [name, strToU8(value)])),
   };
-  await db.insert(transferRecords).values({ cohortId: cohort.id, kind: "versioned_zip_export", status: "completed", manifest });
+  await db.insert(transferRecords).values({
+    cohortId: cohort.id,
+    kind: `${parsed.data.scope}_versioned_zip_export`,
+    status: "completed",
+    manifest,
+  });
   const archive = zipSync(files, { level: 6 });
   const filename = `human-workflow-study-${cohort.phase}-${cohort.id}-${parsed.data.exportVersion}.zip`;
   return new Response(archive, { headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" } });

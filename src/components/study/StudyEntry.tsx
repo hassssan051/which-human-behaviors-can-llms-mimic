@@ -24,7 +24,18 @@ export function StudyEntry() {
     event.preventDefault();
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/participant/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+      const edge = navigator.userAgent.match(/Edg\/(\d+(?:\.\d+)*)/);
+      const chrome = navigator.userAgent.match(/Chrome\/(\d+(?:\.\d+)*)/);
+      const response = await fetch("/api/participant/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+        code,
+        browser: {
+          family: edge ? "Edge" : "Chrome",
+          version: edge?.[1] ?? chrome?.[1] ?? "unknown",
+          viewportWidth: window.innerWidth,
+          viewportHeight: window.innerHeight,
+          devicePixelRatio: window.devicePixelRatio,
+        },
+      }) });
       const result = await response.json() as { next?: string; error?: string };
       if (!response.ok || !result.next) throw new Error(result.error === "external_survey_not_ready" ? "Your external survey has not yet been imported." : "That study code is not active.");
       router.push(result.next);
