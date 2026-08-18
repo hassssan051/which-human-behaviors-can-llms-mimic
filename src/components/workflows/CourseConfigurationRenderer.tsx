@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, Info, LayoutGrid, ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Presentation, SemanticAction } from "@/workflows/core/types";
 
@@ -255,10 +256,24 @@ export function CourseConfigurationRenderer({ presentation, onAction, disabled }
     return (
       <div className="workflow-stack">
         <Card className="panel task-brief-card">
-          <CardHeader><BookOpen aria-hidden="true" /><CardTitle>Workshop preparation</CardTitle></CardHeader>
+          <CardHeader>
+            {/* <BookOpen aria-hidden="true" className="mt-0.5 shrink-0" size={18} /> */}
+            <div>
+              <span className="eyebrow">Workshop preparation</span>
+              <CardTitle className="mt-2 text-3xl font-bold tracking-tight">Project Boards Basics</CardTitle>
+              <div className="muted mt-1 font-medium">Thursday &middot; 14:00</div>
+            </div>
+          </CardHeader>
           <CardContent>
-            <p className="lead task-copy">{model.taskBrief}</p>
-            <ActionButton presentation={presentation} onAction={onAction} id="C_BEGIN" variant="default" disabled={disabled}>Begin</ActionButton>
+            <h3 className="mb-2 font-bold text-foreground">Your task</h3>
+            <div className="lead task-copy mb-2 grid gap-3">
+              <p>Prepare for and enroll in <strong>Project Boards Basics</strong> on Thursday at <strong>14:00</strong>. Use the course site to make sure your <strong>Practice Board</strong> is ready for the workshop, then enroll.</p>
+              <p><em>This is a simulation; no real enrollment will occur.</em></p>
+              <p>When you are satisfied that the task is complete, use <strong>Finish workflow</strong>.</p>
+            </div>
+            <div className="flex justify-end mt-4">
+              <ActionButton presentation={presentation} onAction={onAction} id="C_BEGIN" variant="default" disabled={disabled}>Begin</ActionButton>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -326,28 +341,28 @@ export function CourseConfigurationRenderer({ presentation, onAction, disabled }
                 <div className="configuration-grid">
                   <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_VIEW" target="view" label="View" value={board.view} options={["List", "Board"]} disabled={disabled} />
                   <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_GROUP_BY" target="groupBy" label="Group cards by" value={board.groupBy} options={["Assignee", "Status"]} disabled={disabled} />
-                  <div className="display-control-block">
-                    <ActionButton
-                      presentation={presentation}
-                      onAction={onAction}
-                      id={board.displayOpen ? "C_DISPLAY_CLOSE" : "C_DISPLAY_OPEN"}
-                      target="display"
-                      disabled={disabled}
-                      className="display-toggle"
-                      ariaExpanded={board.displayOpen}
-                      ariaControls="course-display-subcontrols"
-                    >
-                      Display {board.displayOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-                    </ActionButton>
-                    {board.displayOpen && (
-                      <div className="display-subcontrols" id="course-display-subcontrols">
-                        <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_COMPLETED_CARDS" target="completedCards" label="Completed cards" value={board.completedCards ?? "Shown"} options={["Shown", "Hidden"]} disabled={disabled} />
-                        <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_DUE_DATES" target="dueDates" label="Due dates" value={board.dueDates ?? "Hidden"} options={["Hidden", "Shown"]} disabled={disabled} />
-                        <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_CARD_SIZE" target="cardSize" label="Card size" value={board.cardSize ?? "Medium"} options={["Compact", "Medium", "Large"]} disabled={disabled} />
-                        <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_LABELS" target="labels" label="Show labels" value={board.labels ?? "Shown"} options={["Shown", "Hidden"]} disabled={disabled} />
-                      </div>
-                    )}
-                  </div>
+                  <Collapsible className="display-control-block" open={board.displayOpen}>
+                    <CollapsibleTrigger asChild>
+                      <ActionButton
+                        presentation={presentation}
+                        onAction={onAction}
+                        id={board.displayOpen ? "C_DISPLAY_CLOSE" : "C_DISPLAY_OPEN"}
+                        target="display"
+                        disabled={disabled}
+                        className="display-toggle"
+                        ariaExpanded={board.displayOpen}
+                        ariaControls="course-display-subcontrols"
+                      >
+                        Display {board.displayOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+                      </ActionButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="display-subcontrols" id="course-display-subcontrols">
+                      <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_COMPLETED_CARDS" target="completedCards" label="Completed cards" value={board.completedCards ?? "Shown"} options={["Shown", "Hidden"]} disabled={disabled} />
+                      <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_DUE_DATES" target="dueDates" label="Due dates" value={board.dueDates ?? "Hidden"} options={["Hidden", "Shown"]} disabled={disabled} />
+                      <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_CARD_SIZE" target="cardSize" label="Card size" value={board.cardSize ?? "Medium"} options={["Compact", "Medium", "Large"]} disabled={disabled} />
+                      <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_LABELS" target="labels" label="Show labels" value={board.labels ?? "Shown"} options={["Shown", "Hidden"]} disabled={disabled} />
+                    </CollapsibleContent>
+                  </Collapsible>
                   <SettingSelect presentation={presentation} onAction={onAction} id="C_CHANGE_SORT_ORDER" target="sortOrder" label="Sort cards" value={board.sortOrder} options={["Manual", "Due date", "Priority"]} disabled={disabled} />
                 </div>
                 <div className="workflow-primary-actions course-board-actions">
