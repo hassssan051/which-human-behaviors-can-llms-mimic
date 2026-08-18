@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Presentation, SemanticAction, WorkflowId, WorkflowImplementationStatus } from "@/workflows/core/types";
 import { WorkflowRenderer } from "./WorkflowRenderer";
 
@@ -17,12 +26,21 @@ interface StartResult {
   error?: string;
 }
 
+type PendingTerminal = {
+  kind: "finish" | "abandon";
+  action: Pick<SemanticAction, "id" | "target" | "before" | "after" | "payload">;
+};
+
 export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: WorkflowId; title: string; ordinal: number }) {
   const router = useRouter();
   const [runId, setRunId] = useState<string | null>(null);
   const [presentation, setPresentation] = useState<Presentation | null>(null);
   const [receiptAccepted, setReceiptAccepted] = useState(false);
   const [error, setError] = useState("");
+  const [pendingTerminal, setPendingTerminal] = useState<PendingTerminal | null>(null);
+
+  // Ref to return focus to the trigger button when dialog closes.
+  const lastTerminalTriggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let tabNonce = sessionStorage.getItem("human-study-tab-nonce");
@@ -113,6 +131,41 @@ export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: Work
     }
   }
 
+  /**
+   * Intercept handler passed to WorkflowRenderer.
+   * If the action's family is "finish" or "abandon", open the confirmation
+   * dialog instead of submitting directly. Only dialog confirmation fires
+   * submitAction.
+   */
+  function handleAction(action: Pick<SemanticAction, "id" | "target" | "before" | "after" | "payload">) {
+    const descriptor = presentation?.actions.find((a) => a.id === action.id && a.existsInState && a.exposed);
+    if (descriptor?.family === "finish") {
+      setPendingTerminal({ kind: "finish", action });
+      return;
+    }
+    if (descriptor?.family === "abandon") {
+      setPendingTerminal({ kind: "abandon", action });
+      return;
+    }
+    void submitAction(action);
+  }
+
+  function cancelDialog() {
+    setPendingTerminal(null);
+    // Return focus to whichever button opened the dialog.
+    requestAnimationFrame(() => {
+      lastTerminalTriggerRef.current?.focus();
+      lastTerminalTriggerRef.current = null;
+    });
+  }
+
+  function confirmTerminal() {
+    if (!pendingTerminal) return;
+    const action = pendingTerminal.action;
+    setPendingTerminal(null);
+    void submitAction(action);
+  }
+
   if (error) {
     return (
       <main className="page narrow">
@@ -128,6 +181,9 @@ export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: Work
 
   if (!presentation) return <main className="page narrow"><p>Preparing task…</p></main>;
 
+  const isFinish = pendingTerminal?.kind === "finish";
+  const isAbandon = pendingTerminal?.kind === "abandon";
+
   return (
     <main className="participant-layout">
       <div className="participant-notice">Task {ordinal} of 3</div>
@@ -139,7 +195,7 @@ export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: Work
         <div aria-busy={!receiptAccepted}>
           <WorkflowRenderer
             presentation={presentation}
-            onAction={(action) => void submitAction(action)}
+            onAction={handleAction}
             disabled={!receiptAccepted}
           />
         </div>
@@ -147,6 +203,47 @@ export function WorkflowShell({ workflowId, title, ordinal }: { workflowId: Work
           {receiptAccepted ? "Task controls are ready." : "Preparing task controls."}
         </span>
       </div>
+
+      {/* Shared confirmation dialog — Finish workflow */}
+      <Dialog open={isFinish} onOpenChange={(open) => { if (!open) cancelDialog(); }}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Finish this workflow?</DialogTitle>
+            <DialogDescription>
+              This will end the current workflow. You will not be able to return to it.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            {/* autoFocus on Continue working reduces accidental irreversible termination */}
+            <Button variant="secondary" onClick={cancelDialog} autoFocus>
+              Continue working
+            </Button>
+            <Button variant="default" onClick={confirmTerminal}>
+              Finish workflow
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Shared confirmation dialog — Cannot complete */}
+      <Dialog open={isAbandon} onOpenChange={(open) => { if (!open) cancelDialog(); }}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cannot complete this workflow?</DialogTitle>
+            <DialogDescription>
+              This will end the current workflow and record that you chose to stop without completing it. You will not be able to return to it.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={cancelDialog} autoFocus>
+              Continue working
+            </Button>
+            <Button variant="destructive" onClick={confirmTerminal}>
+              Cannot complete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
