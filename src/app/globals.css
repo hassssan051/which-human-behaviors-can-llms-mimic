@@ -186,6 +186,15 @@ p { line-height: 1.55; }
 .workflow-primary-actions, .workflow-global-actions, .room-card-actions, .review-actions, .tour-actions, .document-top-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
 .workflow-primary-actions { margin-top: 18px; }
 .workflow-global-actions { justify-content: flex-end; padding-top: 4px; }
+.workshop-card { max-width: 720px; }
+.workshop-card [data-slot="card-header"] { display: grid; gap: 6px; }
+.workshop-name { margin: 4px 0 0; font-size: 26px; letter-spacing: -.02em; font-weight: 750; }
+.workshop-meta-row { display: flex; flex-wrap: wrap; gap: 0; color: #475467; font-size: 14px; font-weight: 500; }
+.workshop-meta-row span::after { content: " · "; white-space: pre; color: #98a2b3; }
+.workshop-meta-row span:last-child::after { content: ""; }
+.workshop-description { margin: 0 0 16px; }
+.workshop-status-section { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; }
+.workshop-status-label { font-size: 13px; font-weight: 700; color: #344054; white-space: nowrap; }
 
 .course-workspace { display: grid; grid-template-columns: minmax(320px, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .course-settings-column { display: grid; gap: 12px; min-width: 0; }

@@ -281,20 +281,27 @@ export function CourseConfigurationRenderer({ presentation, onAction, disabled }
   }
 
   if (model.screen === "workshop" && model.workshop) {
+    const isReady = model.workshop.status === "Workspace ready";
     return (
       <div className="workflow-stack">
-        <Card className="panel">
+        <Card className="panel workshop-card">
           <CardHeader>
-            <div className="workflow-card-heading">
-              <div><span className="eyebrow">Workshop</span><CardTitle>{model.workshop.name}</CardTitle></div>
-              <span className={`status-chip ${model.workshop.status === "Workspace ready" ? "ready" : ""}`}>
-                {model.workshop.status === "Workspace ready" ? "✓ " : ""}{model.workshop.status}
-              </span>
+            <span className="eyebrow">Workshop</span>
+            <h2 className="workshop-name">{model.workshop.name}</h2>
+            <div className="workshop-meta-row">
+              <span>{model.workshop.time}</span>
+              <span>{model.workshop.format}</span>
+              <span>{model.workshop.availability}</span>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="facts-row"><span>{model.workshop.time}</span><span>{model.workshop.format}</span><span>{model.workshop.availability}</span></div>
-            <p className="muted">{model.workshop.description}</p>
+            <p className="muted workshop-description">{model.workshop.description}</p>
+            <div className="workshop-status-section">
+              <span className="workshop-status-label">Preparation status</span>
+              <span className={`status-chip ${isReady ? "ready" : ""}`}>
+                {isReady ? "✓ " : ""}{model.workshop.status}
+              </span>
+            </div>
             <Requirements requirements={model.workshop.requirements} />
             {model.feedback && (
               <div className="workflow-feedback" role="status">
@@ -304,7 +311,7 @@ export function CourseConfigurationRenderer({ presentation, onAction, disabled }
             )}
             <div className="workflow-primary-actions">
               <ActionButton presentation={presentation} onAction={onAction} id="C_OPEN_BOARD" variant="default" disabled={disabled}>Open Practice Board</ActionButton>
-              <ActionButton presentation={presentation} onAction={onAction} id="C_ENROLL_ATTEMPT" disabled={disabled}>Enroll</ActionButton>
+              <ActionButton presentation={presentation} onAction={onAction} id="C_ENROLL_ATTEMPT" variant="secondary" disabled={disabled}>Enroll</ActionButton>
             </div>
           </CardContent>
         </Card>
