@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,10 +46,16 @@ export function PracticeTask() {
     <h1>Learn the study controls</h1>
     <p className="lead">This short practice contains no evaluated choices. Follow the supplied values to become familiar with the interface.</p>
     <Card><CardContent>
-      <Button variant="outline" aria-expanded={cardOpen} onClick={() => setCardOpen((open) => !open)}>
-        {cardOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />} {cardOpen ? "Close task card" : "Open task card"}
-      </Button>
-      {cardOpen && <div className="requirements"><strong>Supplied practice values</strong><ul><li>Practice label: RIVER</li><li>Schedule: Weekly</li></ul></div>}
+      <Collapsible open={cardOpen} onOpenChange={setCardOpen}>
+        <CollapsibleTrigger asChild>
+          <Button variant="outline">
+            {cardOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />} {cardOpen ? "Close task card" : "Open task card"}
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-3 rounded-lg border bg-muted/40 p-4">
+          <strong>Supplied practice values</strong><ul className="mt-2 list-disc space-y-1 pl-5"><li>Practice label: RIVER</li><li>Schedule: Weekly</li></ul>
+        </CollapsibleContent>
+      </Collapsible>
       {page === 1 ? <div className="grid" style={{ marginTop: 18 }}>
         <div className="field"><Label htmlFor="practice-reference">Enter the supplied practice label</Label><Input id="practice-reference" value={value} onChange={(event) => setValue(event.target.value)} placeholder="Practice label" /></div>
         <div className="field"><Label htmlFor="practice-option">Select the supplied schedule</Label><NativeSelect id="practice-option" className="w-full" value={option} onChange={(event) => setOption(event.target.value)}><NativeSelectOption value="">Select a schedule</NativeSelectOption><NativeSelectOption>Weekly</NativeSelectOption><NativeSelectOption>Monthly</NativeSelectOption></NativeSelect></div>

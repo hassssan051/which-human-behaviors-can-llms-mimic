@@ -3,6 +3,8 @@
 import { Bookmark, CheckCircle2, ChevronDown, ChevronUp, Filter, MapPin, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Presentation, SemanticAction } from "@/workflows/core/types";
 
@@ -50,10 +52,10 @@ function GlobalActions({ presentation, onAction, disabled }: { presentation: Pre
 function MeetingBrief({ model, presentation, onAction, disabled }: { model: InformationModel; presentation: Presentation; onAction: SendAction; disabled: boolean }) {
   const toggle = descriptor(presentation, "I_TOGGLE_BRIEF", "meeting_brief");
   if (!toggle) return null;
-  return <section className="meeting-brief-shell">
-    <Button variant="ghost" disabled={disabled || !toggle.enabled} onClick={() => onAction({ id: "I_TOGGLE_BRIEF", target: "meeting_brief" })}>{model.meetingBriefOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}{model.meetingBriefOpen ? "Hide meeting brief" : "Show meeting brief"}</Button>
-    {model.meetingBriefOpen && <Card className="meeting-brief-card"><CardContent><p className="task-copy">{model.taskBrief}</p>{model.requirements && <div className="meeting-requirements"><div><strong>Required</strong><ul>{model.requirements.filter((item) => item.kind === "Required").map((item) => <li key={item.text}>{item.text}</li>)}</ul></div><div><strong>Strongly preferred</strong><ul>{model.requirements.filter((item) => item.kind !== "Required").map((item) => <li key={item.text}>{item.text}</li>)}</ul></div></div>}</CardContent></Card>}
-  </section>;
+  return <Collapsible className="meeting-brief-shell" open={model.meetingBriefOpen}>
+    <CollapsibleTrigger asChild><Button variant="ghost" disabled={disabled || !toggle.enabled} onClick={() => onAction({ id: "I_TOGGLE_BRIEF", target: "meeting_brief" })}>{model.meetingBriefOpen ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}{model.meetingBriefOpen ? "Hide meeting brief" : "Show meeting brief"}</Button></CollapsibleTrigger>
+    <CollapsibleContent><Card className="meeting-brief-card"><CardContent><p className="task-copy">{model.taskBrief}</p>{model.requirements && <div className="meeting-requirements"><div><strong>Required</strong><ul>{model.requirements.filter((item) => item.kind === "Required").map((item) => <li key={item.text}>{item.text}</li>)}</ul></div><div><strong>Strongly preferred</strong><ul>{model.requirements.filter((item) => item.kind !== "Required").map((item) => <li key={item.text}>{item.text}</li>)}</ul></div></div>}</CardContent></Card></CollapsibleContent>
+  </Collapsible>;
 }
 
 function RoomCard({ room, model, presentation, onAction, disabled, showDetails = true }: { room: RoomSummary; model: InformationModel; presentation: Presentation; onAction: SendAction; disabled: boolean; showDetails?: boolean }) {
@@ -93,7 +95,7 @@ export function InformationDecisionRenderer({ presentation, onAction, disabled }
     return <div className="workflow-stack"><MeetingBrief model={model} presentation={presentation} onAction={onAction} disabled={disabled} />
       <Card className="panel room-detail-card"><CardHeader><div className="room-title-row"><div><span className="eyebrow">Room details</span><CardTitle>{detail.name}</CardTitle><div className="room-location"><MapPin aria-hidden="true" />{detail.building} · {detail.floor}</div></div><div className="room-markers">{detail.primaryMarker && <span className="pill">{detail.primaryMarker}</span>}{detail.backupMarker && <span className="pill">{detail.backupMarker}</span>}</div></div></CardHeader><CardContent>
         <div className="room-summary detail-summary"><span><Users aria-hidden="true" />Capacity {detail.capacity.replace(" people", "")}</span><span>{detail.roomType}</span></div>
-        <div className="room-detail-sections">{detail.sections.map((section) => <section className="room-detail-section" key={section.id}><Button className="section-toggle" variant="ghost" disabled={disabled} onClick={() => onAction({ id: section.expanded ? "I_CLOSE_SECTION" : "I_OPEN_SECTION", target: section.id })} aria-expanded={section.expanded}><span>{section.label}</span>{section.expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}</Button>{section.expanded && <dl>{section.fields.map((field) => <div key={field.key}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>}</section>)}</div>
+        <div className="room-detail-sections">{detail.sections.map((section) => <Accordion className="room-detail-section" key={section.id} type="single" collapsible value={section.expanded ? section.id : ""} onValueChange={() => onAction({ id: section.expanded ? "I_CLOSE_SECTION" : "I_OPEN_SECTION", target: section.id })}><AccordionItem value={section.id} className="border-0"><AccordionTrigger className="section-toggle" disabled={disabled}><span>{section.label}</span></AccordionTrigger><AccordionContent><dl>{section.fields.map((field) => <div key={field.key}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl></AccordionContent></AccordionItem></Accordion>)}</div>
         <div className="room-card-actions">
           <ActionButton presentation={presentation} onAction={onAction} id={detail.shortlisted ? "I_SHORTLIST_REMOVE" : "I_SHORTLIST_ADD"} target={detail.id} variant="secondary" disabled={disabled}>{detail.shortlisted ? "Remove from shortlist" : "Shortlist"}</ActionButton>
           <ActionButton presentation={presentation} onAction={onAction} id={model.selectionMode === "backup" ? "I_SELECT_BACKUP" : "I_SELECT_PRIMARY"} target={detail.id} variant="default" disabled={disabled}>{model.selectionMode === "backup" ? "Select as backup" : "Select as primary"}</ActionButton>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runWorkflowFixtures } from "./core/fixtures";
-import type { RunContext, SemanticAction, WorkflowModule, WorkflowState } from "./core/types";
+import type { JsonValue, RunContext, SemanticAction, WorkflowModule, WorkflowState } from "./core/types";
 import { courseConfigurationModule } from "./course-configuration/module";
 import { informationDecisionModule } from "./information-decision/module";
 import { ROOM_IDS, ROOM_SECTION_FIELDS, RELEVANT_ROOM_FIELD_KEYS } from "./information-decision/data";
@@ -222,7 +222,7 @@ describe("Shared terminal action family interception contract", () => {
   for (const wf of allWorkflows) {
     it(`${wf.metadata.id}: all finish-labelled actions have family "finish"`, () => {
       // Information / Decision requires a valid roomOrderVariant condition.
-      const conditionVariant = wf.metadata.id === "information_decision" ? { roomOrderVariant: "R1" } : {};
+      const conditionVariant: JsonValue = wf.metadata.id === "information_decision" ? { roomOrderVariant: "R1" } : {};
       const ctx: RunContext = { runId: `test:${wf.metadata.id}`, workflowId: wf.metadata.id, phase: "test", conditionVariant, presentationId: "p1" };
       const initial = wf.createInitialState(ctx);
       const actions = wf.getAvailableActions(initial, ctx);

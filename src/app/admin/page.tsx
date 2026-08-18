@@ -2,6 +2,7 @@ import Link from "next/link";
 import { eq, inArray } from "drizzle-orm";
 import { CheckCircle2, CircleAlert, Database, FlaskConical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { database } from "@/db/client";
 import { cohorts, participants, workflowAssignments } from "@/db/schema";
@@ -41,7 +42,7 @@ export default async function AdminHome() {
     <div className="grid three" style={{ marginTop: 30 }}>
       <Card className="panel"><div className="status-line"><h2>Infrastructure</h2>{configured ? <CheckCircle2 color="#067647" /> : <CircleAlert color="#b54708" />}</div><p className="muted">{configured ? "Collected-study services are configured." : "Researcher previews and pure conformance fixtures remain available; collected routes require environment configuration."}</p></Card>
       <Card className="panel"><div className="status-line"><h2>Balanced assignment</h2><Database /></div><p className="muted">{WORKFLOW_ORDER_IDS.join(" · ")} workflow orders<br />{ROOM_ORDER_VARIANTS.join(" · ")} room orders</p></Card>
-      <Card className="panel"><div className="status-line"><h2>Reference fixtures</h2><FlaskConical /></div><p className="muted">The frozen workflow fixture suites execute directly against the active modules.</p><Link className="button secondary" href="/admin/fixtures">Open fixtures</Link></Card>
+      <Card className="panel"><div className="status-line"><h2>Reference fixtures</h2><FlaskConical /></div><p className="muted">The frozen workflow fixture suites execute directly against the active modules.</p><Button asChild variant="secondary"><Link href="/admin/fixtures">Open fixtures</Link></Button></Card>
     </div>
     {allocationSummaries.length > 0 && <Card className="panel" style={{ marginTop: 20 }}><h2>Cohort allocation counts</h2><div className="comparison"><table><thead><tr><th>Cohort</th><th>O1–O6</th><th>R1–R7</th></tr></thead><tbody>{allocationSummaries.map((summary) => <tr key={summary.cohort}><td>{summary.cohort}</td><td>{Object.entries(summary.orderCounts).map(([id, count]) => `${id}: ${count}`).join(" · ")}</td><td>{Object.entries(summary.roomCounts).map(([id, count]) => `${id}: ${count}`).join(" · ")}</td></tr>)}</tbody></table></div></Card>}
     <div className="grid three" style={{ marginTop: 20 }}>{WORKFLOW_IDS.map((id) => { const workflowModule = workflowRegistry.get(id)!; return <Card className="panel" key={id}><div className="status-line"><h2>{workflowModule.metadata.title}</h2><Badge>{workflowModule.metadata.implementationStatus}</Badge></div><p className="muted">{workflowModule.referenceFixtures.length} frozen reference fixtures · version {workflowModule.metadata.workflowVersion}.</p><Link className="button secondary" href={`/admin/preview/${id}`}>Open workflow preview</Link></Card>; })}</div>
