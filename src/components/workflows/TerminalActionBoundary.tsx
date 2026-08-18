@@ -10,7 +10,10 @@ import {
 } from "@/components/ui/dialog";
 import type { Presentation, SemanticAction } from "@/workflows/core/types";
 
-export type TerminalAction = Pick<SemanticAction, "id" | "target" | "before" | "after" | "payload">;
+export type TerminalAction = Pick<
+  SemanticAction,
+  "id" | "target" | "before" | "after" | "payload"
+>;
 
 interface TerminalActionBoundaryProps {
   presentation: Presentation;
@@ -28,11 +31,12 @@ export function TerminalActionBoundary({
   onConfirmedAction,
   children,
 }: TerminalActionBoundaryProps) {
-  const [pendingTerminal, setPendingTerminal] = useState<PendingTerminal | null>(null);
+  const [pendingTerminal, setPendingTerminal] =
+    useState<PendingTerminal | null>(null);
 
   function handleAction(action: TerminalAction) {
     const descriptor = presentation.actions.find(
-      (a) => a.id === action.id && a.existsInState && a.exposed && a.enabled
+      (a) => a.id === action.id && a.existsInState && a.exposed && a.enabled,
     );
 
     if (descriptor?.family === "finish") {
@@ -67,12 +71,18 @@ export function TerminalActionBoundary({
       {children(handleAction)}
 
       {/* Shared confirmation dialog — Finish workflow */}
-      <Dialog open={isFinish} onOpenChange={(open) => { if (!open) cancelDialog(); }}>
+      <Dialog
+        open={isFinish}
+        onOpenChange={(open) => {
+          if (!open) cancelDialog();
+        }}
+      >
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Finish this workflow?</DialogTitle>
             <DialogDescription>
-              This will end the current workflow. You will not be able to return to it.
+              This will end the current workflow and record that you chose to
+              stop. Anything left incomplete can not be finished later.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -87,12 +97,18 @@ export function TerminalActionBoundary({
       </Dialog>
 
       {/* Shared confirmation dialog — Cannot complete */}
-      <Dialog open={isAbandon} onOpenChange={(open) => { if (!open) cancelDialog(); }}>
+      <Dialog
+        open={isAbandon}
+        onOpenChange={(open) => {
+          if (!open) cancelDialog();
+        }}
+      >
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Cannot complete this workflow?</DialogTitle>
             <DialogDescription>
-              This will end the current workflow and record that you chose to stop without completing it. You will not be able to return to it.
+              This will end the current workflow and record that you chose to
+              stop without completing it. You will not be able to return to it.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

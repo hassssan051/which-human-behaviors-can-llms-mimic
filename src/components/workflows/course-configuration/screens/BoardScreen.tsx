@@ -1,6 +1,13 @@
 "use client";
 
-import { CheckCircle2, ChevronDown, ChevronUp, Info, ListChecks } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  Map,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
@@ -33,12 +40,57 @@ export function BoardScreen({
       <Requirements requirements={board.requirements} />
       <div className="course-workspace">
         <div className="course-settings-column">
-          <Card className="panel course-controls">
-            <CardHeader>
-              <CardTitle>Board controls</CardTitle>
+          <Card className="panel course-controls sticky top-21 shadow-sm border border-slate-200">
+            <div className="mb-1 -ml-2">
+              <ActionButton
+                presentation={presentation}
+                onAction={onAction}
+                id="C_RETURN_WORKSHOP"
+                variant="ghost"
+                disabled={disabled}
+                className="text-slate-500 hover:text-slate-900 font-medium"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Return to workshop
+              </ActionButton>
+            </div>
+            <CardHeader className="px-0 pt-0 pb-1">
+              <CardTitle className="text-xl">Board controls</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="configuration-grid">
+            <CardContent className="px-0 pb-0">
+              {feedback && (
+                <div
+                  className={`mb-4 flex items-start gap-2.5 p-3 rounded-lg border text-sm ${
+                    feedback.title === "Workspace ready"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-amber-50/80 border-amber-200 text-amber-900"
+                  }`}
+                  role="status"
+                >
+                  {feedback.title === "Workspace ready" ? (
+                    <CheckCircle2
+                      className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Info
+                      className="w-4 h-4 shrink-0 mt-0.5 text-amber-500"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div>
+                    <strong className="block font-semibold mb-0.5 text-slate-900">
+                      {feedback.title}
+                    </strong>
+                    <p
+                      className={`m-0 leading-snug ${feedback.title === "Workspace ready" ? "text-emerald-700" : "text-amber-800"}`}
+                    >
+                      {feedback.body}
+                    </p>
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-col gap-5">
                 <SettingSelect
                   presentation={presentation}
                   onAction={onAction}
@@ -60,30 +112,38 @@ export function BoardScreen({
                   disabled={disabled}
                 />
                 <Collapsible
-                  className="display-control-block"
+                  className="w-full border border-slate-200 rounded-lg overflow-hidden bg-white mt-2"
                   open={board.displayOpen}
                 >
                   <CollapsibleTrigger asChild>
                     <ActionButton
                       presentation={presentation}
                       onAction={onAction}
-                      id={board.displayOpen ? "C_DISPLAY_CLOSE" : "C_DISPLAY_OPEN"}
+                      id={
+                        board.displayOpen ? "C_DISPLAY_CLOSE" : "C_DISPLAY_OPEN"
+                      }
                       target="display"
                       disabled={disabled}
-                      className="display-toggle"
+                      className="w-full flex justify-between items-center px-4 py-3 h-auto hover:bg-slate-50 border-0 rounded-none bg-transparent text-slate-700 font-semibold"
                       ariaExpanded={board.displayOpen}
                       ariaControls="course-display-subcontrols"
                     >
-                      Display{" "}
+                      <span>Display</span>
                       {board.displayOpen ? (
-                        <ChevronUp aria-hidden="true" />
+                        <ChevronUp
+                          aria-hidden="true"
+                          className="w-5 h-5 text-slate-400"
+                        />
                       ) : (
-                        <ChevronDown aria-hidden="true" />
+                        <ChevronDown
+                          aria-hidden="true"
+                          className="w-5 h-5 text-slate-400"
+                        />
                       )}
                     </ActionButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent
-                    className="display-subcontrols"
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border-t border-slate-200"
                     id="course-display-subcontrols"
                   >
                     <SettingSelect
@@ -139,50 +199,32 @@ export function BoardScreen({
                   disabled={disabled}
                 />
               </div>
-              <div className="workflow-primary-actions course-board-actions">
+              <div className="mt-3 pt-2 border-t border-slate-100 flex gap-4">
                 <ActionButton
                   presentation={presentation}
                   onAction={onAction}
                   id="C_TOUR_START"
-                  variant="secondary"
+                  variant="outline"
                   disabled={disabled}
+                  className="flex-1 font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
                 >
-                  <ListChecks aria-hidden="true" />
+                  <Map aria-hidden="true" className="w-4 h-4 mr-2" />
                   Take quick tour
                 </ActionButton>
                 <ActionButton
                   presentation={presentation}
                   onAction={onAction}
                   id="C_CHECK_SETUP"
-                  variant="default"
+                  variant="outline"
                   disabled={disabled}
+                  className="flex-1 font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
                 >
-                  <CheckCircle2 aria-hidden="true" />
+                  <CheckCircle2 aria-hidden="true" className="w-4 h-4 mr-2" />
                   Check setup
-                </ActionButton>
-                <ActionButton
-                  presentation={presentation}
-                  onAction={onAction}
-                  id="C_RETURN_WORKSHOP"
-                  disabled={disabled}
-                >
-                  Return to workshop
                 </ActionButton>
               </div>
             </CardContent>
           </Card>
-          {feedback && (
-            <div
-              className={`workflow-feedback ${feedback.title === "Workspace ready" ? "success" : ""}`}
-              role="status"
-            >
-              <Info aria-hidden="true" />
-              <div>
-                <strong>{feedback.title}</strong>
-                <p>{feedback.body}</p>
-              </div>
-            </div>
-          )}
         </div>
         <div className="course-board-column">
           <PracticeBoardVisual model={board} cardSize={visualCardSize} />

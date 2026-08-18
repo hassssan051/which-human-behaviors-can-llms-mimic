@@ -11,43 +11,55 @@ export function CourseBriefScreen({
 }: WorkflowComponentProps) {
   return (
     <div className="workflow-stack">
-      <Card className="panel">
-        <CardHeader>
-          {/* <BookOpen aria-hidden="true" className="mt-0.5 shrink-0" size={18} /> */}
+      <Card className="panel overflow-hidden border border-slate-200 shadow-sm">
+        <CardHeader className="bg-slate-50/60 pb-6 border-b border-slate-100">
           <div>
-            <span className="eyebrow">Workshop preparation</span>
-            <CardTitle className="mt-2 text-3xl font-bold tracking-tight">
+            <span className="text-indigo-600 font-bold tracking-wider text-xs uppercase">
+              Workshop preparation
+            </span>
+            <CardTitle className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
               Project Boards Basics
             </CardTitle>
-            <div className="muted mt-1 font-medium">
+            <div className="mt-3 inline-flex items-center bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm text-sm font-medium text-slate-600">
               Thursday &middot; 14:00
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <h3 className="mb-2 font-bold text-foreground">Your task</h3>
-          <div className="lead task-copy mb-2 grid gap-3">
+        <CardContent className="">
+          <h3 className="mb-4 text-xl font-bold text-slate-900">Your task</h3>
+          <div className="text-lg text-slate-600 leading-relaxed space-y-4 max-w-3xl">
             <p>
-              Prepare for and enroll in <strong>Project Boards Basics</strong>{" "}
-              on Thursday at <strong>14:00</strong>. Use the course site to
-              make sure your <strong>Practice Board</strong> is ready for the
-              workshop, then enroll.
+              Prepare for and enroll in{" "}
+              <strong className="text-slate-900 font-semibold">
+                Project Boards Basics
+              </strong>{" "}
+              on Thursday at{" "}
+              <strong className="text-slate-900 font-semibold">14:00</strong>.
+              Use the course site to make sure your{" "}
+              <strong className="text-slate-900 font-semibold">
+                Practice Board
+              </strong>{" "}
+              is ready for the workshop, then enroll.
             </p>
-            <p>
+            <p className="bg-indigo-50/50 text-indigo-800 border border-indigo-100/60 px-4 py-3 rounded-lg text-base inline-block">
               <em>This is a simulation; no real enrollment will occur.</em>
             </p>
             <p>
               When you are satisfied that the task is complete, use{" "}
-              <strong>Finish workflow</strong>.
+              <strong className="text-slate-900 font-semibold">
+                Finish workflow
+              </strong>
+              .
             </p>
           </div>
-          <div className="flex justify-end mt-4">
+          <div className="mt-10 pt-6 border-t border-slate-100 flex justify-end">
             <ActionButton
               presentation={presentation}
               onAction={onAction}
               id="C_BEGIN"
               variant="default"
               disabled={disabled}
+              className="h-11 px-8 font-semibold text-base shadow-sm"
             >
               Begin
             </ActionButton>

@@ -46,33 +46,33 @@ export function PracticeBoardVisual({
                   className={`board-card ${card.completed ? "completed" : ""}`}
                   key={card.id}
                 >
-                  <div className="board-card-title">{card.title}</div>
-                  <div className="board-card-meta">
-                    <span>
-                      <span className="board-meta-label">Status</span>
-                      {card.status}
+                  <div className="board-card-title text-slate-900 font-bold mb-3">{card.title}</div>
+                  <div className="board-card-meta flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-slate-700 leading-tight">
+                    <span className="flex items-center gap-1.5">
+                      <span className="board-meta-label font-bold text-slate-500 uppercase tracking-wider text-[10px]">Status</span>
+                      <span className="font-medium bg-slate-100/80 px-1.5 py-0.5 rounded text-slate-800">{card.status}</span>
                     </span>
-                    <span>
-                      <span className="board-meta-label">Assignee</span>
-                      {card.assignee}
+                    <span className="flex items-center gap-1.5">
+                      <span className="board-meta-label font-bold text-slate-500 uppercase tracking-wider text-[10px]">Assignee</span>
+                      <span className="font-medium bg-indigo-50/80 text-indigo-700 px-1.5 py-0.5 rounded">{card.assignee}</span>
                     </span>
-                    <span>
-                      <span className="board-meta-label">Priority</span>
-                      {card.priority}
+                    <span className="flex items-center gap-1.5">
+                      <span className="board-meta-label font-bold text-slate-500 uppercase tracking-wider text-[10px]">Priority</span>
+                      <span className="font-medium bg-slate-100/80 px-1.5 py-0.5 rounded text-slate-800">{card.priority}</span>
                     </span>
                   </div>
                   {(card.due || card.label) && (
-                    <div className="board-card-extra">
+                    <div className="board-card-extra mt-3 pt-3 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-slate-700 border-t border-slate-100">
                       {card.due && (
-                        <span>
-                          <span className="board-meta-label">Due</span>
-                          {card.due}
+                        <span className="flex items-center gap-1.5">
+                          <span className="board-meta-label font-bold text-slate-500 uppercase tracking-wider text-[10px]">Due</span>
+                          <span className="font-medium text-amber-700 bg-amber-50/80 px-1.5 py-0.5 rounded">{card.due}</span>
                         </span>
                       )}
                       {card.label && (
-                        <span>
-                          <span className="board-meta-label">Label</span>
-                          {card.label}
+                        <span className="flex items-center gap-1.5">
+                          <span className="board-meta-label font-bold text-slate-500 uppercase tracking-wider text-[10px]">Label</span>
+                          <span className="font-medium bg-emerald-50/80 text-emerald-700 px-1.5 py-0.5 rounded">{card.label}</span>
                         </span>
                       )}
                     </div>
