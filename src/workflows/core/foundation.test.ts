@@ -41,8 +41,12 @@ describe("workflow universe and registry", () => {
     expect(() => getWorkflowModule("C03")).toThrow(/Unknown/);
   });
 
-  it("registers all three as conformance-ready frozen workflow implementations", () => {
-    for (const id of WORKFLOW_IDS) expect(getWorkflowModule(id).metadata.implementationStatus).toBe("conformance_ready");
+  it("registers all three frozen workflows as conformance-ready implementations", () => {
+    for (const id of WORKFLOW_IDS) {
+      expect(getWorkflowModule(id).metadata.implementationStatus).toBe(
+        "conformance_ready",
+      );
+    }
   });
 });
 
@@ -102,6 +106,7 @@ describe("observation, exposure, endings, and values", () => {
     stateBefore: state,
     stateAfter: state,
     presentation,
+    availableInformationIds: ["visible"],
     representationEvidenceId: "human:p1:r1",
     actorAction: null,
     systemEvents: [],
@@ -115,9 +120,11 @@ describe("observation, exposure, endings, and values", () => {
     expect(validateObservationSequence([{ ...observation, observationIndex: 2 }])).toHaveLength(1);
   });
 
-  it("rejects undeclared exposed information and available actions", () => {
+  it("rejects undeclared available information, non-available exposure, and available actions", () => {
     const manifest = { stateIds: ["state"], informationUnitIds: ["visible"], actionIds: ["enabled"], systemEventIds: [] };
     expect(() => assertManifestConformance({ ...observation, exposedInformationIds: ["hidden"] }, manifest)).toThrow(/information/);
+    expect(() => assertManifestConformance({ ...observation, availableInformationIds: ["hidden"] }, manifest)).toThrow(/undeclared available information/);
+    expect(() => assertManifestConformance({ ...observation, exposedInformationIds: ["visible"], availableInformationIds: [] }, manifest)).toThrow(/Exposed information must also be currently available/);
     expect(() => assertManifestConformance({ ...observation, availableActionIds: ["undeclared"] }, manifest)).toThrow(/available action/);
   });
 
@@ -129,6 +136,7 @@ describe("observation, exposure, endings, and values", () => {
       stateBefore: state,
       stateAfter: state,
       presentation,
+      availableInformationIds: ["visible"],
       representationEvidenceId: "human:p1:r1",
       actorAction: null,
       systemEvents: [],
@@ -139,12 +147,14 @@ describe("observation, exposure, endings, and values", () => {
     expect(achieved.goalAchievedEverAfter).toBe(true);
   });
 
-  it("derives first, last, repeated, and current exposure without implying attention", () => {
-    const trace: ObservationRecord[] = [observation, { ...observation, observationIndex: 2, exposedInformationIds: [] }];
-    expect(deriveExposureSummaries(trace, ["visible", "never"])).toEqual([
-      { informationId: "visible", status: "exposed_previous", firstExposureIndex: 1, lastExposureIndex: 1, exposureCount: 1, exposureIndexes: [1] },
-      { informationId: "never", status: "never_available", firstExposureIndex: null, lastExposureIndex: null, exposureCount: 0, exposureIndexes: [] },
-    ]);
+  it("derives all four run-summary exposure statuses from recorded availability", () => {
+    const availableOnly: ObservationRecord = { ...observation, exposedInformationIds: [], availableInformationIds: ["hidden"] };
+    const current: ObservationRecord = { ...observation, exposedInformationIds: ["visible"], availableInformationIds: ["visible"] };
+    const previous: ObservationRecord = { ...current, observationIndex: 2, exposedInformationIds: [], availableInformationIds: [] };
+    expect(deriveExposureSummaries([availableOnly], ["hidden"])[0]).toMatchObject({ status: "available_not_exposed", currentlyAvailable: true, everAvailable: true, firstAvailabilityIndex: 1, lastAvailabilityIndex: 1, availabilityCount: 1, availabilityIndexes: [1], exposureCount: 0 });
+    expect(deriveExposureSummaries([current], ["visible"])[0]).toMatchObject({ status: "exposed_current", currentlyAvailable: true, everAvailable: true, exposureCount: 1 });
+    expect(deriveExposureSummaries([current, previous], ["visible"])[0]).toMatchObject({ status: "exposed_previous", currentlyAvailable: false, everAvailable: true, firstExposureIndex: 1, lastExposureIndex: 1 });
+    expect(deriveExposureSummaries([availableOnly], ["never"])[0]).toMatchObject({ status: "never_available", currentlyAvailable: false, everAvailable: false, availabilityCount: 0, exposureCount: 0 });
   });
 
   it("keeps successful, incomplete, abandonment, administrative, and technical endings distinct", () => {

@@ -55,7 +55,7 @@ export const informationDecisionFixtures: ReferenceFixture<SemanticAction>[] = [
     actions: [
       begin,
       a("I_SHORTLIST_ADD", "add_to_set", "harbor"), a("I_SHORTLIST_ADD", "add_to_set", "willow"), a("I_SHORTLIST_ADD", "add_to_set", "juniper"),
-      a("I_OPEN_SHORTLIST", "navigate"), details("juniper"), open("technology"), open("features"), open("accessibility"), open("policies"), selectPrimary("juniper"), ...confirmFinish,
+      a("I_OPEN_SHORTLIST", "open_information"), details("juniper"), open("technology"), open("features"), open("accessibility"), open("policies"), selectPrimary("juniper"), ...confirmFinish,
     ],
     expected: { derivedMeasureValues: { shortlist_use: 1, shortlist_breadth_preprimary: 3 / 7, task_outcome: "successful_correct_reservation" }, endingStatus: "successful_finish" },
   },

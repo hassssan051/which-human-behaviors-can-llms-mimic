@@ -167,6 +167,8 @@ export interface ObservationRecord {
   stateBeforeParameters: JsonValue;
   representationEvidenceId: string | null;
   exposedInformationIds: string[];
+  /** Server-side one-action information opportunity set for the state before the action. */
+  availableInformationIds: string[];
   availableActionIds: string[];
   actorAction: SemanticAction | null;
   systemEvents: SystemEvent[];
@@ -270,6 +272,8 @@ export interface WorkflowModule<
   measureManifest: MeasureManifest;
   createInitialState(context: RunContext): State;
   createPresentation(state: State, context: RunContext): Presentation;
+  /** Server-side only; must not be included in actor representations or receipts. */
+  getAvailableInformationIds(state: State, context: RunContext): string[];
   getAvailableActions(state: State, context: RunContext): ActionDescriptor[];
   transition(input: TransitionInput<State, Action>): TransitionResult<State>;
   getResearchStatus(state: State): ResearchStatus;

@@ -54,11 +54,6 @@ export function CourseTourDialog({
         <h2 id="course-tour-title" className="text-3xl font-extrabold text-slate-900 mb-4 tracking-tight">
           {tour.title}
         </h2>
-        {tour.step === 1 && (
-          <p className="text-indigo-600 font-semibold mb-4 text-lg">
-            We're going to explain the controls of the practice boards.
-          </p>
-        )}
         <p id="course-tour-description" className="text-slate-600 leading-relaxed mb-8 text-[17px]">
           {tour.body}
         </p>

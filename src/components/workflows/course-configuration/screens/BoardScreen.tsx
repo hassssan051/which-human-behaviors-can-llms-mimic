@@ -9,22 +9,25 @@ import {
   Map,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { COURSE_TOUR_HIGHLIGHT_TARGETS } from "@/workflows/course-configuration/content";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import type { BoardModel, CourseModel, WorkflowComponentProps } from "../types";
+import type { BoardModel, CourseModel, WorkflowComponentProps, TourModel } from "../types";
 import { ActionButton } from "../components/ActionButton";
 import { GlobalActions } from "../components/GlobalActions";
 import { PracticeBoardVisual } from "../components/PracticeBoardVisual";
 import { Requirements } from "../components/Requirements";
 import { SettingSelect } from "../components/SettingSelect";
+import { CourseTourDialog } from "../components/CourseTourDialog";
 
 type BoardScreenProps = WorkflowComponentProps & {
   board: BoardModel;
   feedback?: CourseModel["feedback"];
   visualCardSize: string;
+  tour?: TourModel;
 };
 
 export function BoardScreen({
@@ -34,20 +37,31 @@ export function BoardScreen({
   board,
   feedback,
   visualCardSize,
+  tour,
 }: BoardScreenProps) {
+  const underTour = Boolean(tour);
+  const boardControlsDisabled = disabled || underTour;
+  const getHighlightClass = (
+    target: (typeof COURSE_TOUR_HIGHLIGHT_TARGETS)[number],
+  ) =>
+    tour && COURSE_TOUR_HIGHLIGHT_TARGETS[tour.step - 1] === target
+      ? "relative rounded-lg ring-2 ring-indigo-300 ring-offset-2"
+      : "";
+
   return (
     <div className="workflow-stack">
       <Requirements requirements={board.requirements} />
       <div className="course-workspace">
         <div className="course-settings-column">
           <Card className="panel course-controls sticky top-21 shadow-sm border border-slate-200">
-            <div className="mb-1 -ml-2">
+            <div className={`mb-1 -ml-2 p-1 ${getHighlightClass("return")}`}>
               <ActionButton
                 presentation={presentation}
                 onAction={onAction}
                 id="C_RETURN_WORKSHOP"
                 variant="ghost"
-                disabled={disabled}
+                disabled={boardControlsDisabled}
+                renderWhenUnavailable={underTour}
                 className="text-slate-500 hover:text-slate-900 font-medium"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
@@ -91,30 +105,37 @@ export function BoardScreen({
                 </div>
               )}
               <div className="flex flex-col gap-5">
-                <SettingSelect
-                  presentation={presentation}
-                  onAction={onAction}
-                  id="C_CHANGE_VIEW"
-                  target="view"
-                  label="View"
-                  value={board.view}
-                  options={["List", "Board"]}
-                  disabled={disabled}
-                />
-                <SettingSelect
-                  presentation={presentation}
-                  onAction={onAction}
-                  id="C_CHANGE_GROUP_BY"
-                  target="groupBy"
-                  label="Group cards by"
-                  value={board.groupBy}
-                  options={["Assignee", "Status"]}
-                  disabled={disabled}
-                />
-                <Collapsible
-                  className="w-full border border-slate-200 rounded-lg overflow-hidden bg-white mt-2"
-                  open={board.displayOpen}
-                >
+                <div className={getHighlightClass("view")}>
+                  <SettingSelect
+                    presentation={presentation}
+                    onAction={onAction}
+                    id="C_CHANGE_VIEW"
+                    target="view"
+                    label="View"
+                    value={board.view}
+                    options={["List", "Board"]}
+                    disabled={boardControlsDisabled}
+                    renderWhenUnavailable={underTour}
+                  />
+                </div>
+                <div className={getHighlightClass("groupBy")}>
+                  <SettingSelect
+                    presentation={presentation}
+                    onAction={onAction}
+                    id="C_CHANGE_GROUP_BY"
+                    target="groupBy"
+                    label="Group cards by"
+                    value={board.groupBy}
+                    options={["Assignee", "Status"]}
+                    disabled={boardControlsDisabled}
+                    renderWhenUnavailable={underTour}
+                  />
+                </div>
+                <div className={getHighlightClass("display")}>
+                  <Collapsible
+                    className="w-full border border-slate-200 rounded-lg overflow-hidden bg-white mt-2"
+                    open={board.displayOpen}
+                  >
                   <CollapsibleTrigger asChild>
                     <ActionButton
                       presentation={presentation}
@@ -123,7 +144,8 @@ export function BoardScreen({
                         board.displayOpen ? "C_DISPLAY_CLOSE" : "C_DISPLAY_OPEN"
                       }
                       target="display"
-                      disabled={disabled}
+                      disabled={boardControlsDisabled}
+                      renderWhenUnavailable={underTour}
                       className="w-full flex justify-between items-center px-4 py-3 h-auto hover:bg-slate-50 border-0 rounded-none bg-transparent text-slate-700 font-semibold"
                       ariaExpanded={board.displayOpen}
                       ariaControls="course-display-subcontrols"
@@ -154,7 +176,8 @@ export function BoardScreen({
                       label="Completed cards"
                       value={board.completedCards ?? "Shown"}
                       options={["Shown", "Hidden"]}
-                      disabled={disabled}
+                      disabled={boardControlsDisabled}
+                      renderWhenUnavailable={underTour}
                     />
                     <SettingSelect
                       presentation={presentation}
@@ -164,7 +187,8 @@ export function BoardScreen({
                       label="Due dates"
                       value={board.dueDates ?? "Hidden"}
                       options={["Hidden", "Shown"]}
-                      disabled={disabled}
+                      disabled={boardControlsDisabled}
+                      renderWhenUnavailable={underTour}
                     />
                     <SettingSelect
                       presentation={presentation}
@@ -174,7 +198,8 @@ export function BoardScreen({
                       label="Card size"
                       value={board.cardSize ?? "Medium"}
                       options={["Compact", "Medium", "Large"]}
-                      disabled={disabled}
+                      disabled={boardControlsDisabled}
+                      renderWhenUnavailable={underTour}
                     />
                     <SettingSelect
                       presentation={presentation}
@@ -184,20 +209,25 @@ export function BoardScreen({
                       label="Show labels"
                       value={board.labels ?? "Shown"}
                       options={["Shown", "Hidden"]}
-                      disabled={disabled}
+                      disabled={boardControlsDisabled}
+                      renderWhenUnavailable={underTour}
                     />
                   </CollapsibleContent>
                 </Collapsible>
-                <SettingSelect
-                  presentation={presentation}
-                  onAction={onAction}
-                  id="C_CHANGE_SORT_ORDER"
-                  target="sortOrder"
-                  label="Sort cards"
-                  value={board.sortOrder}
-                  options={["Manual", "Due date", "Priority"]}
-                  disabled={disabled}
-                />
+              </div>
+                <div className={getHighlightClass("sortOrder")}>
+                  <SettingSelect
+                    presentation={presentation}
+                    onAction={onAction}
+                    id="C_CHANGE_SORT_ORDER"
+                    target="sortOrder"
+                    label="Sort cards"
+                    value={board.sortOrder}
+                    options={["Manual", "Due date", "Priority"]}
+                    disabled={boardControlsDisabled}
+                    renderWhenUnavailable={underTour}
+                  />
+                </div>
               </div>
               <div className="mt-3 pt-2 border-t border-slate-100 flex gap-4">
                 <ActionButton
@@ -205,23 +235,27 @@ export function BoardScreen({
                   onAction={onAction}
                   id="C_TOUR_START"
                   variant="outline"
-                  disabled={disabled}
+                  disabled={boardControlsDisabled}
+                  renderWhenUnavailable={underTour}
                   className="flex-1 font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
                 >
                   <Map aria-hidden="true" className="w-4 h-4 mr-2" />
                   Take quick tour
                 </ActionButton>
-                <ActionButton
-                  presentation={presentation}
-                  onAction={onAction}
-                  id="C_CHECK_SETUP"
-                  variant="outline"
-                  disabled={disabled}
-                  className="flex-1 font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
-                >
-                  <CheckCircle2 aria-hidden="true" className="w-4 h-4 mr-2" />
-                  Check setup
-                </ActionButton>
+                <div className={`flex-1 ${getHighlightClass("check")}`}>
+                  <ActionButton
+                    presentation={presentation}
+                    onAction={onAction}
+                    id="C_CHECK_SETUP"
+                    variant="outline"
+                    disabled={boardControlsDisabled}
+                    renderWhenUnavailable={underTour}
+                    className="w-full font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
+                  >
+                    <CheckCircle2 aria-hidden="true" className="w-4 h-4 mr-2" />
+                    Check setup
+                  </ActionButton>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -230,6 +264,14 @@ export function BoardScreen({
           <PracticeBoardVisual model={board} cardSize={visualCardSize} />
         </div>
       </div>
+      {tour && (
+        <CourseTourDialog
+          presentation={presentation}
+          onAction={onAction}
+          disabled={disabled}
+          tour={tour}
+        />
+      )}
       <GlobalActions
         presentation={presentation}
         onAction={onAction}

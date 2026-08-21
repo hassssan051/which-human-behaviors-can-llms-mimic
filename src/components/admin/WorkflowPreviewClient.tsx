@@ -4,10 +4,7 @@ import { useMemo, useState } from "react";
 import { PanelRightClose, PanelRightOpen, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { allocateRoomOrder, conditionVariantFor } from "@/lib/study/assignment";
 import { WorkflowRenderer } from "@/components/workflows/WorkflowRenderer";
 import { TerminalActionBoundary } from "@/components/workflows/TerminalActionBoundary";
 import { createObservation } from "@/workflows/core/observation";
@@ -20,25 +17,35 @@ import type {
   WorkflowId,
   WorkflowState,
 } from "@/workflows/core/types";
-import {
-  ROOM_ORDER_VARIANTS,
-  type RoomOrderVariant,
-} from "@/workflows/information-decision/state";
+import { ROOM_ORDER_VARIANTS, type RoomOrderVariant } from "@/workflows/information-decision/state";
 
-function initialCondition(
+type PreviewRun = {
+  id: number;
+  roomOrderVariant: RoomOrderVariant;
+};
+
+function allocatePreviewRun(
   workflowId: WorkflowId,
-  roomOrderVariant: RoomOrderVariant,
-): JsonValue {
-  return workflowId === "information_decision" ? { roomOrderVariant } : {};
+  id: number,
+  roomOrderCounts: Map<RoomOrderVariant, number>,
+): PreviewRun {
+  const roomOrderVariant = workflowId === "information_decision"
+    ? allocateRoomOrder(roomOrderCounts)
+    : "R1";
+  if (workflowId === "information_decision") {
+    roomOrderCounts.set(roomOrderVariant, (roomOrderCounts.get(roomOrderVariant) ?? 0) + 1);
+  }
+  return { id, roomOrderVariant };
 }
 
 function createContext(
   workflowId: WorkflowId,
   conditionVariant: JsonValue,
   presentationOrdinal: number,
+  runId: string,
 ): RunContext {
   return {
-    runId: `preview:${workflowId}`,
+    runId,
     workflowId,
     phase: "test",
     conditionVariant,
@@ -55,48 +62,67 @@ export function WorkflowPreviewClient({
     () => getWorkflowModule(workflowId),
     [workflowId],
   );
-  const [roomOrderVariant, setRoomOrderVariant] =
-    useState<RoomOrderVariant>("R1");
-  const [sessionKey, setSessionKey] = useState(0);
+  const [previewSession, setPreviewSession] = useState(() => {
+    const roomOrderCounts = new Map<RoomOrderVariant, number>(
+      ROOM_ORDER_VARIANTS.map((variant) => [variant, 0]),
+    );
+    return {
+      previewRun: allocatePreviewRun(workflowId, 1, roomOrderCounts),
+      roomOrderCounts,
+    };
+  });
+  const previewRun = previewSession.previewRun;
   // showInspector persists across resets; it is independent researcher UI state.
-  const [showInspector, setShowInspector] = useState(true);
+  const [showInspector, setShowInspector] = useState(false);
+
+  function resetPreview() {
+    setPreviewSession((current) => {
+      const roomOrderCounts = new Map(current.roomOrderCounts);
+      return {
+        previewRun: allocatePreviewRun(
+          workflowId,
+          current.previewRun.id + 1,
+          roomOrderCounts,
+        ),
+        roomOrderCounts,
+      };
+    });
+  }
 
   return (
     <PreviewSession
-      key={`${workflowId}:${roomOrderVariant}:${sessionKey}`}
+      key={`${workflowId}:${previewRun.id}`}
       workflowId={workflowId}
-      roomOrderVariant={roomOrderVariant}
+      previewRun={previewRun}
       workflowModule={workflowModule}
       showInspector={showInspector}
       onToggleInspector={() => setShowInspector((v) => !v)}
-      onReset={() => setSessionKey((value) => value + 1)}
-      onRoomOrderChange={setRoomOrderVariant}
+      onReset={resetPreview}
     />
   );
 }
 
 function PreviewSession({
   workflowId,
-  roomOrderVariant,
+  previewRun,
   workflowModule,
   showInspector,
   onToggleInspector,
   onReset,
-  onRoomOrderChange,
 }: {
   workflowId: WorkflowId;
-  roomOrderVariant: RoomOrderVariant;
+  previewRun: PreviewRun;
   workflowModule: ReturnType<typeof getWorkflowModule>;
   showInspector: boolean;
   onToggleInspector: () => void;
   onReset: () => void;
-  onRoomOrderChange: (value: RoomOrderVariant) => void;
 }) {
-  const conditionVariant = initialCondition(workflowId, roomOrderVariant);
+  const conditionVariant = conditionVariantFor(workflowId, previewRun.roomOrderVariant);
+  const runId = `preview:${workflowId}:${previewRun.id}`;
   const [presentationOrdinal, setPresentationOrdinal] = useState(1);
   const [state, setState] = useState<WorkflowState>(() =>
     workflowModule.createInitialState(
-      createContext(workflowId, conditionVariant, 1),
+      createContext(workflowId, conditionVariant, 1, runId),
     ),
   );
   const [trace, setTrace] = useState<ObservationRecord[]>([]);
@@ -107,6 +133,7 @@ function PreviewSession({
     workflowId,
     conditionVariant,
     presentationOrdinal,
+    runId,
   );
   const presentation = workflowModule.createPresentation(state, context);
   const atomicCodes = workflowModule.deriveAtomicCodes(trace);
@@ -146,6 +173,7 @@ function PreviewSession({
       stateBefore: state,
       stateAfter: result.state,
       presentation,
+      availableInformationIds: workflowModule.getAvailableInformationIds(state, context),
       representationEvidenceId: `preview:${presentation.id}`,
       actorAction: action,
       systemEvents: result.systemEvents,
@@ -170,25 +198,6 @@ function PreviewSession({
             <Button variant="outline" onClick={onReset}>
               <RotateCcw aria-hidden="true" /> Reset preview
             </Button>
-            {workflowId === "information_decision" && (
-              <label className="workflow-control-field preview-variant">
-                <span>Room order variant</span>
-                <NativeSelect
-                  value={roomOrderVariant}
-                  onChange={(event) =>
-                    onRoomOrderChange(
-                      event.currentTarget.value as RoomOrderVariant,
-                    )
-                  }
-                >
-                  {ROOM_ORDER_VARIANTS.map((variant) => (
-                    <NativeSelectOption key={variant} value={variant}>
-                      {variant}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
           </div>
           <Button
             variant="outline"
@@ -196,13 +205,13 @@ function PreviewSession({
             aria-pressed={!showInspector}
             title={
               showInspector
-                ? "Switch to participant view (hide debug panel)"
-                : "Switch to researcher view (show debug panel)"
+                ? "Hide debug panel"
+                : "Show debug panel"
             }
           >
             {showInspector ? (
               <>
-                <PanelRightClose aria-hidden="true" /> Participant view
+                <PanelRightClose aria-hidden="true" /> Hide debug panel
               </>
             ) : (
               <>
@@ -243,6 +252,12 @@ function PreviewSession({
                 <dt>Version</dt>
                 <dd>{workflowModule.metadata.workflowVersion}</dd>
               </div>
+              {workflowId === "information_decision" && (
+                <div>
+                  <dt>Assigned room order</dt>
+                  <dd>{previewRun.roomOrderVariant}</dd>
+                </div>
+              )}
               <div>
                 <dt>State</dt>
                 <dd>{state.stateId}</dd>

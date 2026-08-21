@@ -1,4 +1,5 @@
 import type { JsonValue, Presentation, RunContext } from "../core/types";
+import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
 import { getTroubleshootingRecoveryActions } from "./actions";
 import { HANDOUT_CONTENT, formatLabel } from "./data";
 import { TROUBLESHOOTING_HELP, TROUBLESHOOTING_INFORMATION_IDS, TROUBLESHOOTING_TASK_BRIEF, initialFailureView, isPdfNamedWord, subsequentFailureView } from "./content";
@@ -115,7 +116,7 @@ export function createTroubleshootingRecoveryPresentation(state: Troubleshooting
     id: context.presentationId,
     workflowId: "troubleshooting_recovery",
     workflowVersion: "troubleshooting-recovery-1.0.0",
-    observationSchemaVersion: "three-workflow-observation-1",
+    observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
     representationVersion: "troubleshooting-view-1.0.0",
     stateId: state.stateId,
     stateParameters: state as unknown as JsonValue,

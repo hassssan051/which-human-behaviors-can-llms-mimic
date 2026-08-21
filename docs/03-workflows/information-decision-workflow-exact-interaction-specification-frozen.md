@@ -533,7 +533,7 @@ It never reports:
 
 ---
 
-# 8. Shortlist
+# 8. Shortlist drawer
 
 Shortlisting is a candidate-management mechanism, not a comparison engine.
 
@@ -544,9 +544,11 @@ Any room can be added to or removed from the shortlist from:
 
 The shortlist persists throughout the workflow.
 
-## 8.1 Shortlist view
+## 8.1 Drawer presentation
 
-The shortlist displays only the same summary information available on result cards:
+There is no standalone Shortlist state. `I-S3` is removed. On S1 Room Finder and S2 Room Details, `I_OPEN_SHORTLIST` (`open_information`) sets `shortlist_open = true`; `I_CLOSE_SHORTLIST` (`close_information`) sets it to `false`. Neither action changes the top-level state or any substantive search/decision parameter.
+
+The drawer displays only the same summary information available on result cards:
 
 - room name;
 - building;
@@ -564,6 +566,10 @@ Actions:
 The shortlist never displays a multi-column attribute comparison.
 
 It does not reveal any task-relevant information that the actor has not separately exposed.
+
+While open, the underlying Finder or Details presentation remains represented but its product controls are unavailable. Only drawer actions, drawer close, `Return to reservation review` when applicable, and existing global study actions are available.
+
+Closing preserves filters/result membership, shortlist membership, primary/backup, selection mode, current room, and expanded sections. `View details` from the drawer closes it, enters S2 for the selected room, resets `expanded_sections = {Overview}`, and preserves every other persistent parameter.
 
 ---
 
@@ -742,7 +748,7 @@ and cannot be selected as its own backup.
 
 Its details remain inspectable.
 
-Because backup choice remains optional after entry, Room Finder, Shortlist, and Room Details also provide:
+Because backup choice remains optional after entry, Room Finder and Room Details—including while the Shortlist drawer is open—also provide:
 
 > `Return to reservation review`
 
@@ -752,7 +758,7 @@ Using this action returns to Reservation Review **without changing the current p
 
 ## 12.2 Backup-mode selection actions
 
-Room Finder, Shortlist, and Room Details replace:
+Room Finder and Room Details, including their Shortlist drawer, replace:
 
 `Select as primary`
 
@@ -850,17 +856,21 @@ flowchart TD
     B --> S["Add / remove shortlist"]
     S --> B
 
-    B --> L["Shortlist View"]
-    L --> B
-    L --> D["Room Details"]
+    B -->|Open shortlist| LB["Shortlist drawer over Room Finder"]
+    LB -->|Close shortlist| B
+    LB -->|View details| D["Room Details"]
 
     B -->|View details| D["Room Details<br/>Overview open; 4 sections collapsed"]
     D -->|Open / close sections| D
     D -->|Back to rooms| B
     D -->|Shortlist| D
+    D -->|Open shortlist| LD["Shortlist drawer over Room Details"]
+    LD -->|Close shortlist| D
+    LD -->|View details| D
 
     B -->|Select primary| R["Reservation Review"]
-    L -->|Select primary| R
+    LB -->|Select primary| R
+    LD -->|Select primary| R
     D -->|Select primary| R
 
     R -->|Change primary| B
@@ -935,16 +945,17 @@ flowchart LR
 | `filters.video` | `Any` | Integrated-video filter |
 | `filters.step_free` | `Any` | Step-free filter |
 | `shortlist` | empty set | Current shortlisted rooms |
+| `shortlist_open` | `false` | Presentation-only Shortlist drawer state on S1/S2 |
 | `primary_room` | `none` | Provisional primary |
 | `backup_room` | `none` | Provisional backup |
 | `selection_mode` | `primary` | Whether search is selecting primary or backup |
-| `review_return_available` | `false` | Whether the current search/detail/shortlist episode was entered from Reservation Review and may be cancelled back to it |
+| `review_return_available` | `false` | Whether the current search/detail episode, including an open Shortlist drawer, was entered from Reservation Review and may be cancelled back to it |
 | `current_room` | `none` | Room currently shown in Details |
 | `expanded_sections` | `{Overview}` on detail entry | Current detail presentation state |
 | `meeting_brief_open` | `false` | Meeting-brief presentation state |
 | `reservation_status` | `unconfirmed` | Final commitment state |
 
-Filter state, shortlist, primary, and backup persist across ordinary search/review navigation.
+Filter state, filtered result membership, shortlist, primary, backup, selection mode, current room, and expanded sections are unchanged by opening/closing the Shortlist drawer.
 
 Room-detail expansion state is presentation-local and resets on each room-detail entry.
 
@@ -1010,6 +1021,8 @@ In primary-change mode, the existing primary is visibly marked `Current primary`
 
 Returning does not alter the current primary, backup, filters, shortlist, or prior information exposure.
 
+When `shortlist_open = true`, Finder remains represented underneath the drawer but its filters, result-card actions, Meeting brief, and navigation controls are unavailable.
+
 ---
 
 ## S2 — Room Details
@@ -1033,21 +1046,16 @@ Visible:
 
 Opening/closing detail sections changes presentation only.
 
+When `shortlist_open = true`, Details remains represented underneath the drawer but its section controls, room actions, Meeting brief, and Back control are unavailable.
+
 ---
 
-## S3 — Shortlist
+## Shortlist drawer (presentation state)
 
-Visible:
+`shortlist_open` is available on S1 Room Finder and S2 Room Details, initially `false`.
+Opening it retains the exact underlying state and presents a right-side drawer with shortlisted rooms in assigned room-order sequence. It exposes only shortlist membership and room summaries (name, building, floor, capacity, and room type), plus View details, Remove, and a context-valid selection action. Closing it returns to the unchanged underlying state. No additional room-detail information is introduced.
 
-- current shortlisted rooms in assigned room-order sequence;
-- summary information only;
-- View details;
-- Remove;
-- context-appropriate Select action;
-- Return to room search;
-- `Return to reservation review` when `review_return_available = true`.
-
-No additional room information is introduced.
+There is no S3 top-level state.
 
 ---
 
@@ -1104,7 +1112,9 @@ No further workflow interaction is possible.
 | S1 | Set/change filter | — | S1 | Update filter and result set |
 | S1 | Clear filter(s) | — | S1 | Update result set |
 | S1 | Add/remove shortlist | — | S1 | Update shortlist |
-| S1 | Open shortlist | — | S3 | Preserve search state |
+| S1/S2 | Open shortlist | — | same | Set `shortlist_open=true`; preserve underlying state |
+| S1/S2 | Close shortlist | `shortlist_open=true` | same | Set `shortlist_open=false`; preserve underlying state |
+| S1/S2 drawer | View details | shortlisted room | S2 | Set selected `current_room`; reset `expanded_sections={Overview}`; set `shortlist_open=false`; preserve filters/shortlist/primary/backup/selection mode |
 | S1 | View details | room visible | S2 | Set current room; reset expanded sections |
 | S1 | Select as primary | primary mode | S4 | Set primary room; set `review_return_available=false` |
 | S1 | Select as backup | backup mode, room != primary | S4 | Set backup room; set `review_return_available=false` |
@@ -1113,21 +1123,20 @@ No further workflow interaction is possible.
 | S2 | Back to rooms | — | S1 | Preserve filters/shortlist |
 | S2 | Select as primary | primary mode | S4 | Set primary room; set `review_return_available=false` |
 | S2 | Select as backup | backup mode, room != primary | S4 | Set backup room; set `review_return_available=false` |
-| S3 | Remove shortlist | — | S3 | Update shortlist |
-| S3 | View details | — | S2 | Open selected room |
-| S3 | Return to room search | — | S1 | Preserve state |
-| S3 | Select as primary | primary mode | S4 | Set primary; set `review_return_available=false` |
-| S3 | Select as backup | backup mode, room != primary | S4 | Set backup; set `review_return_available=false` |
 | S4 | Change primary | — | S1 | Set mode=primary; set `review_return_available=true`; preserve current primary and backup |
 | S4 | Add backup room (optional) | backup none | S1 | Set mode=backup; set `review_return_available=true` |
 | S4 | Change backup | backup exists | S1 | Set mode=backup; set `review_return_available=true`; preserve current backup until replacement |
-| S1/S2/S3 | Return to reservation review | `review_return_available=true` | S4 | Preserve primary/backup/search history; set `review_return_available=false` |
+| S1/S2 (including open drawer) | Return to reservation review | `review_return_available=true` | S4 | Preserve primary/backup/search history; set `review_return_available=false` |
 | S4 | Remove backup | backup exists | S4 | Set backup=none |
 | S4 | Confirm reservation | primary exists | S5 | Set reservation_status=confirmed |
 | S1–S4 | Toggle Meeting brief | — | same | Presentation only |
 | S1–S4 | Finish workflow | — | ST | End from current state |
 | S1–S4 | Cannot complete | — | ST | Explicit abandonment |
 | S5 | Finish workflow | — | ST | Successful/instrument-complete ending |
+
+## 19.1 Revised reference trace I-R4
+
+`I-R4 Shortlist-assisted decision` is frozen as: shortlist Harbor, Willow, and Juniper → `I_OPEN_SHORTLIST` (`open_information`) while remaining in S1 → `I_VIEW_DETAILS` for Juniper, which closes the drawer and enters S2 with only Overview expanded → inspect as desired → select Juniper → confirm. Expected shortlist measures remain `shortlist_use = 1` and `shortlist_breadth_preprimary = 3/7`; opening the drawer adds only shortlist membership and summary exposures.
 
 ### Primary-change collision rule
 
@@ -1383,7 +1392,7 @@ Before piloting, verify:
 34. In Technology, Room features, Accessibility, and Policies, the task-relevant field is not the first field and the fixed field order matches Section 4.
 35. The initial task brief does not mention or request a backup.
 36. Reservation Review is the first state that exposes `Add backup room (optional)` and explains its contingency purpose neutrally.
-37. Entering backup search does not force backup selection: Return to reservation review is available from Room Finder, Shortlist, and Room Details without changing the existing primary or backup.
+37. Entering backup search does not force backup selection: Return to reservation review is available from Room Finder and Room Details, including while the Shortlist drawer is open, without changing the existing primary or backup.
 38. Entering Change primary does not force a new primary: the existing primary remains marked and Return to reservation review preserves it.
 39. Backup optimality is computed only when the primary is Juniper; otherwise it is not applicable.
 ---

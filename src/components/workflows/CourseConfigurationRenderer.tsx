@@ -5,7 +5,6 @@ import type { CourseModel, SendAction } from "./course-configuration/types";
 import { CourseBriefScreen } from "./course-configuration/screens/CourseBriefScreen";
 import { WorkshopScreen } from "./course-configuration/screens/WorkshopScreen";
 import { BoardScreen } from "./course-configuration/screens/BoardScreen";
-import { TourScreen } from "./course-configuration/screens/TourScreen";
 import { EnrollmentReviewScreen } from "./course-configuration/screens/EnrollmentReviewScreen";
 import { EnrollmentConfirmedScreen } from "./course-configuration/screens/EnrollmentConfirmedScreen";
 import { WorkflowEndedScreen } from "./course-configuration/screens/WorkflowEndedScreen";
@@ -63,11 +62,12 @@ export function CourseConfigurationRenderer({
 
     case "tour":
       return model.board ? (
-        <TourScreen
+        <BoardScreen
           presentation={presentation}
           onAction={onAction}
           disabled={disabled}
           board={model.board}
+          feedback={model.feedback}
           tour={model.tour}
           visualCardSize={visualCardSize}
         />

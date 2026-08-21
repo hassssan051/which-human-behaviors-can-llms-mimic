@@ -27,7 +27,10 @@ export function CourseBriefScreen({
         </CardHeader>
         <CardContent className="">
           <h3 className="mb-4 text-xl font-bold text-slate-900">Your task</h3>
-          <div className="text-lg text-slate-600 leading-relaxed space-y-4 max-w-3xl">
+          <div
+            aria-label="Course task brief"
+            className="text-lg text-slate-600 leading-relaxed space-y-4 max-w-3xl"
+          >
             <p>
               Prepare for and enroll in{" "}
               <strong className="text-slate-900 font-semibold">

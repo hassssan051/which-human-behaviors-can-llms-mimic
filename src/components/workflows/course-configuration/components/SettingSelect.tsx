@@ -14,6 +14,7 @@ export function SettingSelect({
   value,
   options,
   disabled,
+  renderWhenUnavailable = false,
 }: {
   presentation: Presentation;
   onAction: SendAction;
@@ -23,16 +24,17 @@ export function SettingSelect({
   value: string;
   options: readonly string[];
   disabled: boolean;
+  renderWhenUnavailable?: boolean;
 }) {
   const action = descriptor(presentation, id, target);
-  if (!action) return null;
+  if (!action && !renderWhenUnavailable) return null;
   return (
     <label className="workflow-control-field">
       <span>{label}</span>
       <NativeSelect
         aria-label={label}
         value={value}
-        disabled={disabled || !action.enabled}
+        disabled={disabled || !action?.enabled}
         onChange={(event) => {
           const next = event.currentTarget.value;
           if (next !== value) onAction({ id, target, before: value, after: next });

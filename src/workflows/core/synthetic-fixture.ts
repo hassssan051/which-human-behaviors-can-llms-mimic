@@ -83,6 +83,9 @@ export const syntheticFixtureModule: WorkflowModule<SyntheticState, SemanticActi
   measureManifest: { definitions: [] },
   createInitialState: () => ({ stateId: "synthetic.idle", goal: false }),
   createPresentation: presentation,
+  getAvailableInformationIds: (state) => state.stateId === "synthetic.idle"
+    ? ["synthetic.instructions", "synthetic.complete"]
+    : ["synthetic.complete"],
   getAvailableActions: actions,
   transition({ state, action }) {
     if (state.stateId !== "synthetic.idle" || action.id !== "synthetic.finish") throw new Error("Synthetic action unavailable");

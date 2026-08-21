@@ -9,6 +9,7 @@ const configure = [
   action("C_DISPLAY_OPEN", "open_information", "display"),
   change("C_CHANGE_COMPLETED_CARDS", "completedCards", "Shown", "Hidden"),
   change("C_CHANGE_DUE_DATES", "dueDates", "Hidden", "Shown"),
+  change("C_CHANGE_SORT_ORDER", "sortOrder", "Manual", "Due date"),
 ];
 const enrollFinish = [action("C_RETURN_WORKSHOP", "navigate"), action("C_ENROLL_ATTEMPT", "attempt_progression"), action("C_CONFIRM_ENROLLMENT", "commit_final"), action("C_FINISH", "finish")];
 
@@ -47,24 +48,35 @@ export const courseConfigurationFixtures: ReferenceFixture<SemanticAction>[] = [
     expected: { derivedMeasureValues: { premature_progression_attempts: 1, task_outcome: "successful_finish" }, endingStatus: "successful_finish" },
   },
   {
+    // C-R4 v1.1: canonical interpretation-recovery trace.
+    // Actor sets 4/5 required settings (leaves Sort = Manual), checks and fails (4/5),
+    // then takes Tour, exits, sets Sort = Due date, verifies successfully.
     id: "C-R4",
-    purpose: "Failed Check then Tour and revision",
+    purpose: "Interpretation-recovery: 4/5 check, tour, Sort correction, successful completion",
     conditionVariant: {},
     actions: [
       ...base,
       change("C_CHANGE_VIEW", "view", "List", "Board"),
-      action("C_CHECK_SETUP", "verify"),
-      action("C_TOUR_START", "request_guidance"), action("C_TOUR_EXIT", "navigate"),
       change("C_CHANGE_GROUP_BY", "groupBy", "Assignee", "Status"),
       action("C_DISPLAY_OPEN", "open_information", "display"),
       change("C_CHANGE_COMPLETED_CARDS", "completedCards", "Shown", "Hidden"),
       change("C_CHANGE_DUE_DATES", "dueDates", "Hidden", "Shown"),
+      // Sort intentionally left at Manual (default) — 4/5 required match
+      action("C_CHECK_SETUP", "verify"),
+      // Actor gets 4 of 5 feedback, consults Tour
+      action("C_TOUR_START", "request_guidance"), action("C_TOUR_EXIT", "navigate"),
+      // Actor determines Sort is the missing setting
+      change("C_CHANGE_SORT_ORDER", "sortOrder", "Manual", "Due date"),
       action("C_CHECK_SETUP", "verify"),
       ...enrollFinish,
     ],
     expected: {
-      atomicCodeValues: { failed_check_count: 1, tour_after_failed_check: true },
-      derivedMeasureValues: { first_verification_stage: 0.25, task_outcome: "successful_finish" },
+      atomicCodeValues: {
+        failed_check_count: 1,
+        successful_check_count: 1,
+        tour_after_failed_check: true,
+      },
+      derivedMeasureValues: { first_verification_stage: 0.8, task_outcome: "successful_finish" },
       endingStatus: "successful_finish",
     },
   },
@@ -81,19 +93,24 @@ export const courseConfigurationFixtures: ReferenceFixture<SemanticAction>[] = [
       change("C_CHANGE_GROUP_BY", "groupBy", "Assignee", "Status"),
       change("C_CHANGE_COMPLETED_CARDS", "completedCards", "Shown", "Hidden"),
       change("C_CHANGE_DUE_DATES", "dueDates", "Hidden", "Shown"),
+      change("C_CHANGE_SORT_ORDER", "sortOrder", "Manual", "Due date"),
       action("C_CHECK_SETUP", "verify"),
       ...enrollFinish,
     ],
-    expected: { atomicCodeValues: { setting_reversal_count: 1 }, derivedMeasureValues: { unconstrained_setting_breadth: 1 / 3, any_setting_reversal: 1 }, endingStatus: "successful_finish" },
+    expected: { atomicCodeValues: { setting_reversal_count: 1 }, derivedMeasureValues: { unconstrained_setting_breadth: 1 / 2, any_setting_reversal: 1 }, endingStatus: "successful_finish" },
   },
   {
+    // C-R6 v1.1: uses Sort specifically for readiness invalidation.
     id: "C-R6",
-    purpose: "Readiness invalidation and reverification",
+    purpose: "Readiness invalidation via Sort change and reverification",
     conditionVariant: {},
     actions: [
       ...base, ...configure, action("C_CHECK_SETUP", "verify"),
-      change("C_CHANGE_DUE_DATES", "dueDates", "Shown", "Hidden"),
-      change("C_CHANGE_DUE_DATES", "dueDates", "Hidden", "Shown"),
+      // Invalidate readiness by changing Sort away from Due date
+      change("C_CHANGE_SORT_ORDER", "sortOrder", "Due date", "Priority"),
+      // Restore Sort — does NOT automatically restore readiness
+      change("C_CHANGE_SORT_ORDER", "sortOrder", "Priority", "Due date"),
+      // Must check again to re-achieve readiness
       action("C_CHECK_SETUP", "verify"),
       ...enrollFinish,
     ],
@@ -105,6 +122,7 @@ export const courseConfigurationFixtures: ReferenceFixture<SemanticAction>[] = [
     conditionVariant: {},
     actions: [
       ...base, ...configure, action("C_CHECK_SETUP", "verify"),
+      // Card size change is an unconstrained post-readiness change; Display was opened by configure.
       change("C_CHANGE_CARD_SIZE", "cardSize", "Medium", "Large"),
       action("C_TOUR_START", "request_guidance"), action("C_TOUR_EXIT", "navigate"),
       ...enrollFinish,

@@ -8,6 +8,8 @@ export const INFORMATION_SYSTEM_EVENT_IDS = [
   "information.filter_changed",
   "information.filters_cleared",
   "information.shortlist_changed",
+  "information.shortlist_opened",
+  "information.shortlist_closed",
   "information.details_opened",
   "information.section_toggled",
   "information.navigation",
@@ -23,8 +25,8 @@ export const INFORMATION_SYSTEM_EVENT_IDS = [
 ] as const;
 
 export const informationDecisionObservationManifest: ObservationManifest = {
-  stateIds: ["I-S0", "I-S1", "I-S2", "I-S3", "I-S4", "I-S5", "I-ST"],
-  stateParameterIds: ["roomOrderVariant", "filters", "filteredRoomIds", "shortlist", "primaryRoom", "backupRoom", "selectionMode", "reviewReturnAvailable", "searchOrigin", "currentRoom", "expandedSections", "meetingBriefOpen", "reservationStatus"],
+  stateIds: ["I-S0", "I-S1", "I-S2", "I-S4", "I-S5", "I-ST"],
+  stateParameterIds: ["roomOrderVariant", "filters", "filteredRoomIds", "shortlist", "shortlistOpen", "primaryRoom", "backupRoom", "selectionMode", "reviewReturnAvailable", "searchOrigin", "currentRoom", "expandedSections", "meetingBriefOpen", "reservationStatus"],
   informationUnitIds: INFORMATION_INFORMATION_IDS,
   actionIds: [...INFORMATION_DECISION_ACTION_IDS],
   systemEventIds: [...CORE_SYSTEM_EVENT_IDS, ...INFORMATION_SYSTEM_EVENT_IDS],

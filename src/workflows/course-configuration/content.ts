@@ -1,13 +1,38 @@
+import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
 import type { CheckFeedback, CourseConfigurationState } from "./state";
 
 export const COURSE_TASK_BRIEF = "Prepare for and enroll in Project Boards Basics on Thursday at 14:00. Use the course site to make sure your Practice Board is ready for the workshop, then enroll. This is a simulation; no real enrollment will occur. When you are satisfied that the task is complete, use Finish workflow.";
 
+// v1.1: five outcome-based requirements (never reveals literal setting mappings to actor)
 export const COURSE_REQUIREMENTS = [
-  { id: "course.requirement.view", label: "View", value: "Board" },
-  { id: "course.requirement.group", label: "Group cards by", value: "Status" },
-  { id: "course.requirement.completed", label: "Completed cards", value: "Hidden" },
-  { id: "course.requirement.due_dates", label: "Due dates", value: "Shown" },
+  {
+    id: "course.requirement.view",
+    text: "Use the board layout.",
+    emphasis: "board layout",
+  },
+  {
+    id: "course.requirement.group",
+    text: "Organize work by status.",
+    emphasis: "status",
+  },
+  {
+    id: "course.requirement.completed",
+    text: "Keep completed work out of view.",
+    emphasis: "completed work out of view",
+  },
+  {
+    id: "course.requirement.due_dates",
+    text: "Make each card's due date visible.",
+    emphasis: "due date visible",
+  },
+  {
+    id: "course.requirement.sort",
+    text: "Within each status group, show work that is due sooner first.",
+    emphasis: "due sooner first",
+  },
 ] as const;
+
+export type CourseRequirement = (typeof COURSE_REQUIREMENTS)[number];
 
 export const COURSE_TOUR_STEPS = [
   { id: "course.tour.step.1", title: "View", body: "Changes how cards are displayed." },
@@ -16,6 +41,22 @@ export const COURSE_TOUR_STEPS = [
   { id: "course.tour.step.4", title: "Sort cards", body: "Changes the ordering of cards." },
   { id: "course.tour.step.5", title: "Check setup", body: "Checks whether the current Practice Board matches the workshop setup." },
   { id: "course.tour.step.6", title: "Return to workshop", body: "Returns without discarding configuration changes." },
+] as const;
+
+// Course provenance constants are shared by the module and presentation.
+export const COURSE_WORKFLOW_VERSION = "course-configuration-1.1.0";
+export const COURSE_OBSERVATION_SCHEMA_VERSION =
+  THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION;
+export const COURSE_DERIVATION_VERSION = "course-derivation-1.1.0";
+export const COURSE_REPRESENTATION_VERSION = "course-view-1.1.0";
+
+export const COURSE_TOUR_HIGHLIGHT_TARGETS = [
+  "view",
+  "groupBy",
+  "display",
+  "sortOrder",
+  "check",
+  "return",
 ] as const;
 
 export const COURSE_INFORMATION_IDS = [
@@ -42,6 +83,7 @@ export const COURSE_INFORMATION_IDS = [
   "course.feedback.check.1",
   "course.feedback.check.2",
   "course.feedback.check.3",
+  "course.feedback.check.4",
   "course.feedback.ready",
   "course.feedback.setup_changed",
   "course.enrollment.review",

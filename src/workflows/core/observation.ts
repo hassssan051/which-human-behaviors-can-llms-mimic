@@ -36,6 +36,7 @@ export function createObservation(input: {
   stateBefore: WorkflowState;
   stateAfter: WorkflowState;
   presentation: Presentation;
+  availableInformationIds: string[];
   representationEvidenceId: string | null;
   actorAction: SemanticAction | null;
   systemEvents: SystemEvent[];
@@ -46,6 +47,9 @@ export function createObservation(input: {
   qualityStatus?: QualityStatus;
 }): ObservationRecord {
   const goalAchievedEverAfter = input.goalAchievedEverBefore || input.afterStatus.goalCurrent;
+  const exposedInformationIds = [...new Set(input.presentation.exposedInformationIds)];
+  // Representation is always an immediately available information opportunity.
+  const availableInformationIds = [...new Set([...input.availableInformationIds, ...exposedInformationIds])];
   return {
     runId: input.runId,
     workflowId: input.workflowId,
@@ -53,7 +57,8 @@ export function createObservation(input: {
     stateBeforeId: input.stateBefore.stateId,
     stateBeforeParameters: input.stateBefore,
     representationEvidenceId: input.representationEvidenceId,
-    exposedInformationIds: [...input.presentation.exposedInformationIds],
+    exposedInformationIds,
+    availableInformationIds,
     availableActionIds: input.presentation.actions
       .filter((action) => action.existsInState && action.exposed && action.enabled)
       .map((action) => action.id),
@@ -81,6 +86,10 @@ export function assertManifestConformance(
   }
   const unknownInformation = record.exposedInformationIds.find((id) => !declared.informationUnitIds.includes(id));
   if (unknownInformation) throw new Error(`Observation emitted undeclared information ID: ${unknownInformation}`);
+  const unknownAvailableInformation = record.availableInformationIds.find((id) => !declared.informationUnitIds.includes(id));
+  if (unknownAvailableInformation) throw new Error(`Observation emitted undeclared available information ID: ${unknownAvailableInformation}`);
+  const unavailableExposedInformation = record.exposedInformationIds.find((id) => !record.availableInformationIds.includes(id));
+  if (unavailableExposedInformation) throw new Error(`Exposed information must also be currently available: ${unavailableExposedInformation}`);
   const unknownAvailableAction = record.availableActionIds.find((id) => !declared.actionIds.includes(id));
   if (unknownAvailableAction) throw new Error(`Observation emitted undeclared available action ID: ${unknownAvailableAction}`);
   if (record.actorAction && !declared.actionIds.includes(record.actorAction.id)) {

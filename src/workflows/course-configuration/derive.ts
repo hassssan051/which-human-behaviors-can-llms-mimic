@@ -1,6 +1,6 @@
 import type { AtomicCode, DerivedMeasure, MeasureValueStatus, ObservationRecord } from "../core/types";
 import { unavailableMeasure } from "../core/measures";
-import { COURSE_REQUIRED_SETTING_IDS, COURSE_UNCONSTRAINED_SETTING_IDS, courseRequiredMatchCount, type CourseConfigurationState, type CourseSettingId } from "./state";
+import { COURSE_REQUIRED_SETTING_IDS, COURSE_REQUIRED_SETTING_COUNT, COURSE_UNCONSTRAINED_SETTING_IDS, COURSE_UNCONSTRAINED_SETTING_COUNT, courseRequiredMatchCount, type CourseConfigurationState, type CourseSettingId } from "./state";
 
 const actionRecords = (trace: ObservationRecord[]) => trace.filter((record) => record.actorAction !== null);
 const indices = (records: ObservationRecord[]) => records.map((record) => record.observationIndex);
@@ -46,11 +46,11 @@ function settingReversalAnalysis(trace: ObservationRecord[]) {
 }
 
 function firstFailedCheckRecord(trace: ObservationRecord[]) {
-  return actionRecords(trace).find((record) => actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) < 4);
+  return actionRecords(trace).find((record) => actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) < COURSE_REQUIRED_SETTING_COUNT);
 }
 
 function firstSuccessfulCheckRecord(trace: ObservationRecord[]) {
-  return actionRecords(trace).find((record) => actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) === 4);
+  return actionRecords(trace).find((record) => actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) === COURSE_REQUIRED_SETTING_COUNT);
 }
 
 export function deriveCourseConfigurationAtomicCodes(trace: ObservationRecord[]): AtomicCode[] {
@@ -61,8 +61,8 @@ export function deriveCourseConfigurationAtomicCodes(trace: ObservationRecord[])
   const settingChanges = actions.filter(isSettingChange);
   const changedTargets = new Set(settingChanges.map(settingTarget).filter(Boolean) as CourseSettingId[]);
   const checkRecords = actions.filter((record) => actorId(record) === "C_CHECK_SETUP");
-  const failedChecks = checkRecords.filter((record) => courseRequiredMatchCount(beforeState(record)) < 4);
-  const successfulChecks = checkRecords.filter((record) => courseRequiredMatchCount(beforeState(record)) === 4);
+  const failedChecks = checkRecords.filter((record) => courseRequiredMatchCount(beforeState(record)) < COURSE_REQUIRED_SETTING_COUNT);
+  const successfulChecks = checkRecords.filter((record) => courseRequiredMatchCount(beforeState(record)) === COURSE_REQUIRED_SETTING_COUNT);
   const firstChange = settingChanges[0];
   const firstCheck = checkRecords[0];
   const firstFailed = failedChecks[0];
@@ -77,7 +77,7 @@ export function deriveCourseConfigurationAtomicCodes(trace: ObservationRecord[])
   if (!firstFailed) tourAfterFailed = naCode("tour_after_failed_check");
   else {
     const after = actions.filter((record) => record.observationIndex > firstFailed.observationIndex);
-    const cutoff = after.find((record) => (actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) === 4) || record.endingStatus !== null);
+    const cutoff = after.find((record) => (actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) === COURSE_REQUIRED_SETTING_COUNT) || record.endingStatus !== null);
     const window = after.filter((record) => !cutoff || record.observationIndex <= cutoff.observationIndex);
     const used = window.find((record) => actorId(record) === "C_TOUR_START");
     if (!used && isAdministrativeCensor(trace) && (!cutoff || cutoff.endingStatus)) tourAfterFailed = censoredCode("tour_after_failed_check", [firstFailed.observationIndex]);
@@ -174,7 +174,7 @@ export function deriveCourseConfigurationMeasures(trace: ObservationRecord[]): D
   else if (!firstTour) firstGuidance = validMeasure("first_guidance_timing", "never_used");
   else if (!firstChange || firstTour.observationIndex < firstChange.observationIndex) firstGuidance = validMeasure("first_guidance_timing", "before_any_setting_change", [firstTour.observationIndex]);
   else if (beforeState(firstTour).workspaceReady) firstGuidance = validMeasure("first_guidance_timing", "after_readiness", [firstTour.observationIndex]);
-  else if (actions.some((record) => record.observationIndex < firstTour.observationIndex && actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) < 4)) firstGuidance = validMeasure("first_guidance_timing", "after_failed_check", [firstTour.observationIndex]);
+  else if (actions.some((record) => record.observationIndex < firstTour.observationIndex && actorId(record) === "C_CHECK_SETUP" && courseRequiredMatchCount(beforeState(record)) < COURSE_REQUIRED_SETTING_COUNT)) firstGuidance = validMeasure("first_guidance_timing", "after_failed_check", [firstTour.observationIndex]);
   else firstGuidance = validMeasure("first_guidance_timing", "after_setting_change_before_failed_check", [firstTour.observationIndex]);
 
   let failedRecovery: DerivedMeasure;
@@ -203,7 +203,7 @@ export function deriveCourseConfigurationMeasures(trace: ObservationRecord[]): D
   let verificationStrategy: DerivedMeasure;
   if (!boardEligible) verificationStrategy = unavailableMeasure("verification_strategy", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable");
   else if (!firstCheck) verificationStrategy = validMeasure("verification_strategy", "no_verification");
-  else verificationStrategy = validMeasure("verification_strategy", courseRequiredMatchCount(beforeState(firstCheck)) === 4 ? "first_verification_at_full_match" : "verification_before_full_match", [firstCheck.observationIndex]);
+  else verificationStrategy = validMeasure("verification_strategy", courseRequiredMatchCount(beforeState(firstCheck)) === COURSE_REQUIRED_SETTING_COUNT ? "first_verification_at_full_match" : "verification_before_full_match", [firstCheck.observationIndex]);
 
   const ending = trace.at(-1)?.endingStatus;
   let taskOutcome: string;
@@ -218,12 +218,12 @@ export function deriveCourseConfigurationMeasures(trace: ObservationRecord[]): D
     boardEligible ? validMeasure("tour_coverage", Number(get("unique_tour_steps_exposed")?.value ?? 0) / 6, get("unique_tour_steps_exposed")?.evidenceObservationIndexes ?? []) : unavailableMeasure("tour_coverage", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
     firstGuidance,
     boardEligible ? validMeasure("setting_breadth", changedTargets.size / 7, indices(settingChanges), changedTargets.size, 7) : unavailableMeasure("setting_breadth", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
-    boardEligible ? validMeasure("required_setting_breadth", [...changedTargets].filter((target) => COURSE_REQUIRED_SETTING_IDS.includes(target)).length / 4, indices(settingChanges), [...changedTargets].filter((target) => COURSE_REQUIRED_SETTING_IDS.includes(target)).length, 4) : unavailableMeasure("required_setting_breadth", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
-    boardEligible ? validMeasure("unconstrained_setting_breadth", [...changedTargets].filter((target) => COURSE_UNCONSTRAINED_SETTING_IDS.includes(target)).length / 3, indices(settingChanges), [...changedTargets].filter((target) => COURSE_UNCONSTRAINED_SETTING_IDS.includes(target)).length, 3) : unavailableMeasure("unconstrained_setting_breadth", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
+    boardEligible ? validMeasure("required_setting_breadth", [...changedTargets].filter((target) => COURSE_REQUIRED_SETTING_IDS.includes(target)).length / COURSE_REQUIRED_SETTING_COUNT, indices(settingChanges), [...changedTargets].filter((target) => COURSE_REQUIRED_SETTING_IDS.includes(target)).length, COURSE_REQUIRED_SETTING_COUNT) : unavailableMeasure("required_setting_breadth", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
+    boardEligible ? validMeasure("unconstrained_setting_breadth", [...changedTargets].filter((target) => COURSE_UNCONSTRAINED_SETTING_IDS.includes(target)).length / COURSE_UNCONSTRAINED_SETTING_COUNT, indices(settingChanges), [...changedTargets].filter((target) => COURSE_UNCONSTRAINED_SETTING_IDS.includes(target)).length, COURSE_UNCONSTRAINED_SETTING_COUNT) : unavailableMeasure("unconstrained_setting_breadth", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
     boardEligible ? validMeasure("broader_manipulation", [...changedTargets].some((target) => COURSE_UNCONSTRAINED_SETTING_IDS.includes(target)) ? 1 : 0, indices(settingChanges)) : unavailableMeasure("broader_manipulation", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
     boardEligible ? validMeasure("any_setting_reversal", reversal.reversalCount > 0 ? 1 : 0, reversal.evidence) : unavailableMeasure("any_setting_reversal", board?.status === "technical_invalid" ? "technical_invalid" : "not_applicable"),
     changedTargets.size ? validMeasure("reversal_breadth", reversal.reversedTargets.size / changedTargets.size, reversal.evidence, reversal.reversedTargets.size, changedTargets.size) : unavailableMeasure("reversal_breadth", technical ? "technical_invalid" : "not_applicable"),
-    firstCheck ? validMeasure("first_verification_stage", courseRequiredMatchCount(beforeState(firstCheck)) / 4, [firstCheck.observationIndex], courseRequiredMatchCount(beforeState(firstCheck)), 4) : unavailableMeasure("first_verification_stage", technical ? "technical_invalid" : "not_applicable"),
+    firstCheck ? validMeasure("first_verification_stage", courseRequiredMatchCount(beforeState(firstCheck)) / COURSE_REQUIRED_SETTING_COUNT, [firstCheck.observationIndex], courseRequiredMatchCount(beforeState(firstCheck)), COURSE_REQUIRED_SETTING_COUNT) : unavailableMeasure("first_verification_stage", technical ? "technical_invalid" : "not_applicable"),
     verificationStrategy,
     failedRecovery,
     postReady,

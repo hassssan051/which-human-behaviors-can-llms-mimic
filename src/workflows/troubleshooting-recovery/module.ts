@@ -1,10 +1,12 @@
 import { validateObservationSequence } from "../core/observation";
-import type { JsonValue, SemanticAction, SystemEvent, WorkflowModule } from "../core/types";
+import type { JsonValue, RunContext, SemanticAction, SystemEvent, WorkflowModule } from "../core/types";
+import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
 import { getTroubleshootingRecoveryActions } from "./actions";
 import { deriveTroubleshootingRecoveryAtomicCodes, deriveTroubleshootingRecoveryMeasures } from "./derive";
 import { troubleshootingRecoveryFixtures } from "./fixtures";
 import { troubleshootingMeasureManifest, troubleshootingObservationManifest } from "./manifest";
 import { createTroubleshootingRecoveryPresentation } from "./presentation";
+import { isPdfNamedWord } from "./content";
 import {
   fileIsAddable,
   fileIsOpenable,
@@ -24,6 +26,31 @@ import {
 } from "./state";
 
 const event = (id: string, family: SystemEvent["family"], payload: JsonValue = {}): SystemEvent => ({ id, family, payload });
+
+function troubleshootingAvailableInformationIds(state: TroubleshootingRecoveryState, context: RunContext): string[] {
+  const ids = new Set(createTroubleshootingRecoveryPresentation(state, context).exposedInformationIds);
+  const actions = getTroubleshootingRecoveryActions(state, context).filter((action) => action.existsInState && action.exposed && action.enabled);
+  const actionIds = new Set(actions.map((action) => action.id));
+  if (actionIds.has("T_BEGIN")) ids.add("troubleshooting.failure.initial");
+  if (actionIds.has("T_OPEN_DOCUMENT") || actionIds.has("T_BACK_DOCUMENT")) ids.add("troubleshooting.document.content");
+  if (actionIds.has("T_VIEW_HELP")) ids.add("troubleshooting.help");
+  if (actionIds.has("T_GO_MY_FILES")) ids.add("troubleshooting.my_files.list");
+  if (actionIds.has("T_FILE_MENU")) ids.add("troubleshooting.file_menu");
+  if (actionIds.has("T_DOCUMENT_DETAILS")) ids.add("troubleshooting.document_details");
+  if (actionIds.has("T_RENAME")) ids.add("troubleshooting.rename_form");
+  if (actionIds.has("T_EXPORT_OPEN")) ids.add("troubleshooting.export_dialog");
+  if (actionIds.has("T_EXPORT_COMMIT") || actionIds.has("T_MAKE_COPY")) ids.add("troubleshooting.export_result");
+  if (actionIds.has("T_VIEW_SHARED_HANDOUTS")) ids.add("troubleshooting.shared_handouts");
+  if (actionIds.has("T_RETURN_ERROR")) {
+    ids.add(state.lastErrorState === "T-S1" ? "troubleshooting.failure.initial" : isPdfNamedWord(currentFile(state)) ? "troubleshooting.failure.extension_mismatch" : "troubleshooting.failure.subsequent");
+  }
+  for (const action of actions.filter((action) => action.id === "T_ADD_FILE" && action.target)) {
+    const file = virtualFile(state, action.target!);
+    if (fileIsAddable(file)) ids.add("troubleshooting.success.added");
+    else ids.add(isPdfNamedWord(file) ? "troubleshooting.failure.extension_mismatch" : "troubleshooting.failure.subsequent");
+  }
+  return [...ids];
+}
 const terminal = (state: TroubleshootingRecoveryState): TroubleshootingRecoveryState => ({
   ...state,
   stateId: "T-ST",
@@ -67,7 +94,7 @@ export const troubleshootingRecoveryModule: WorkflowModule<TroubleshootingRecove
     id: "troubleshooting_recovery",
     title: "Troubleshooting / Recovery",
     workflowVersion: "troubleshooting-recovery-1.0.0",
-    observationSchemaVersion: "three-workflow-observation-1",
+    observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
     derivationVersion: "troubleshooting-derivation-1.0.0",
     representationVersion: "troubleshooting-view-1.0.0",
     rendererId: "troubleshooting_recovery",
@@ -79,6 +106,7 @@ export const troubleshootingRecoveryModule: WorkflowModule<TroubleshootingRecove
   measureManifest: troubleshootingMeasureManifest,
   createInitialState: createTroubleshootingRecoveryInitialState,
   createPresentation: createTroubleshootingRecoveryPresentation,
+  getAvailableInformationIds: troubleshootingAvailableInformationIds,
   getAvailableActions: getTroubleshootingRecoveryActions,
   transition({ state, action }) {
     switch (action.id) {

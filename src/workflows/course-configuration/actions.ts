@@ -1,4 +1,4 @@
-import type { ActionDescriptor, RunContext } from "../core/types";
+import type { ActionDescriptor } from "../core/types";
 import type { CourseConfigurationState, CourseSettingId } from "./state";
 import { COURSE_SETTING_VALUES } from "./state";
 
@@ -54,7 +54,7 @@ function settingDescriptor(state: CourseConfigurationState, settingId: CourseSet
   });
 }
 
-export function getCourseConfigurationActions(state: CourseConfigurationState, _context?: RunContext): ActionDescriptor[] {
+export function getCourseConfigurationActions(state: CourseConfigurationState): ActionDescriptor[] {
   switch (state.stateId) {
     case "C-S0":
       return [descriptor({ id: "C_BEGIN", family: "navigate", label: "Begin" })];

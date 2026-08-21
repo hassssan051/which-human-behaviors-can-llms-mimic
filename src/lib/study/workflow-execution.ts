@@ -56,6 +56,22 @@ function stateFrom(value: JsonValue): WorkflowState {
   return value as WorkflowState;
 }
 
+function availableInformationIds(
+  workflowModule: ReturnType<typeof getWorkflowModule>,
+  state: WorkflowState,
+  presentation: Presentation,
+  runId: string,
+  phase: "test" | "study" = "study",
+) {
+  return workflowModule.getAvailableInformationIds(state, context({
+    runId,
+    workflowId: workflowModule.metadata.id,
+    phase,
+    conditionVariant: presentation.conditionVariant,
+    presentationId: presentation.id,
+  }));
+}
+
 async function invalidateForSessionInterruption(
   tx: StudyTransaction,
   run: typeof workflowRuns.$inferSelect,
@@ -72,6 +88,7 @@ async function invalidateForSessionInterruption(
     stateBefore: state,
     stateAfter: state,
     presentation,
+    availableInformationIds: availableInformationIds(workflowModule, state, presentation, run.id),
     representationEvidenceId: null,
     actorAction: null,
     systemEvents: [{ id: "core.session_interruption", family: "technical_invalid", payload: { reason: "session_interruption" } }],
@@ -245,6 +262,7 @@ export async function acceptPresentationReceipt(participantId: string, workflowI
         stateBefore: state,
         stateAfter: state,
         presentation: stored.presentation,
+        availableInformationIds: availableInformationIds(workflowModule, state, stored.presentation, run.id),
         representationEvidenceId: representationEvidenceId(stored.presentation.id, receipt.id),
         actorAction: null,
         systemEvents: [
@@ -287,6 +305,7 @@ async function invalidateTechnical(
     stateBefore: state,
     stateAfter: state,
     presentation,
+    availableInformationIds: availableInformationIds(workflowModule, state, presentation, run.id),
     representationEvidenceId: null,
     actorAction: null,
     systemEvents: [{ id: "core.technical_invalid", family: "technical_invalid", payload: { reason } }],
@@ -375,6 +394,7 @@ export async function acceptWorkflowAction(participantId: string, workflowId: st
       stateBefore,
       stateAfter,
       presentation: stored.presentation,
+      availableInformationIds: workflowModule.getAvailableInformationIds(stateBefore, sourceContext),
       representationEvidenceId: representationEvidenceId(stored.presentation.id, receipt.id),
       actorAction,
       systemEvents: [

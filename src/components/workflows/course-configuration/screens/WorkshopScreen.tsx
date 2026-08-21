@@ -83,11 +83,6 @@ export function WorkshopScreen({
                 </span>
               </div>
             </div>
-            {!isReady && (
-              <div className="text-xs font-medium text-slate-600 bg-slate-200/50 px-2.5 py-1 rounded">
-                Action required below
-              </div>
-            )}
           </div>
 
           <Requirements requirements={workshop.requirements} />

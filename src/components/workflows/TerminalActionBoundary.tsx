@@ -40,13 +40,29 @@ export function TerminalActionBoundary({
     );
 
     if (descriptor?.family === "finish") {
-      setPendingTerminal({ kind: "finish", action });
-      return;
+      const skipDialog =
+        action.payload &&
+        typeof action.payload === "object" &&
+        !Array.isArray(action.payload) &&
+        (action.payload as Record<string, unknown>).skipDialog === true;
+
+      if (!skipDialog) {
+        setPendingTerminal({ kind: "finish", action });
+        return;
+      }
     }
 
     if (descriptor?.family === "abandon") {
-      setPendingTerminal({ kind: "abandon", action });
-      return;
+      const skipDialog =
+        action.payload &&
+        typeof action.payload === "object" &&
+        !Array.isArray(action.payload) &&
+        (action.payload as Record<string, unknown>).skipDialog === true;
+
+      if (!skipDialog) {
+        setPendingTerminal({ kind: "abandon", action });
+        return;
+      }
     }
 
     void onConfirmedAction(action);

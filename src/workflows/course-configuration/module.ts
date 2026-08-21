@@ -1,22 +1,81 @@
 import { validateObservationSequence } from "../core/observation";
-import type { JsonValue, SemanticAction, SystemEvent, WorkflowModule } from "../core/types";
+import type { JsonValue, RunContext, SemanticAction, SystemEvent, WorkflowModule } from "../core/types";
 import { getCourseConfigurationActions, COURSE_SETTING_ACTIONS } from "./actions";
 import { deriveCourseConfigurationAtomicCodes, deriveCourseConfigurationMeasures } from "./derive";
 import { courseConfigurationFixtures } from "./fixtures";
 import { courseConfigurationMeasureManifest, courseConfigurationObservationManifest } from "./manifest";
 import { createCourseConfigurationPresentation } from "./presentation";
 import {
+  COURSE_REQUIRED_SETTING_COUNT,
   COURSE_SETTING_VALUES,
+  DISPLAY_SETTING_IDS,
   courseRequiredMatchCount,
   createCourseConfigurationInitialState,
   isCourseRequiredSetting,
   type CourseConfigurationState,
   type CourseSettingId,
 } from "./state";
+import {
+  COURSE_DERIVATION_VERSION,
+  COURSE_OBSERVATION_SCHEMA_VERSION,
+  COURSE_REPRESENTATION_VERSION,
+  COURSE_WORKFLOW_VERSION,
+  COURSE_REQUIREMENTS,
+  COURSE_TOUR_STEPS,
+  courseFeedbackInformationId,
+} from "./content";
 
 const settingByAction = new Map<string, CourseSettingId>(Object.entries(COURSE_SETTING_ACTIONS).map(([setting, actionId]) => [actionId, setting as CourseSettingId]));
 
 const event = (id: string, family: SystemEvent["family"], payload: JsonValue = {}): SystemEvent => ({ id, family, payload });
+
+const courseWorkshopInformation = (state: CourseConfigurationState) => [
+  "course.workshop.facts",
+  ...COURSE_REQUIREMENTS.map((requirement) => requirement.id),
+  state.workspaceReady ? "course.workshop.status.ready" : "course.workshop.status.not_confirmed",
+  ...(state.workshopFeedback === "preparation_not_confirmed" ? ["course.feedback.preparation_not_confirmed"] : []),
+];
+
+const courseBoardInformation = (state: CourseConfigurationState) => [
+  ...COURSE_REQUIREMENTS.map((requirement) => requirement.id),
+  "course.board.content",
+  "course.control.view",
+  "course.control.group",
+  "course.control.display",
+  "course.control.sort",
+  "course.control.tour",
+  "course.control.check",
+  "course.control.return",
+  ...(state.displayOpen ? ["course.control.completed_cards", "course.control.due_dates", "course.control.card_size", "course.control.labels"] : []),
+  ...(courseFeedbackInformationId(state.checkFeedback) ? [courseFeedbackInformationId(state.checkFeedback)!] : []),
+];
+
+function courseAvailableInformationIds(state: CourseConfigurationState, context: RunContext): string[] {
+  const ids = new Set(createCourseConfigurationPresentation(state, context).exposedInformationIds);
+  const actions = new Set(getCourseConfigurationActions(state).filter((action) => action.existsInState && action.exposed && action.enabled).map((action) => action.id));
+  if (actions.has("C_BEGIN")) courseWorkshopInformation(state).forEach((id) => ids.add(id));
+  if (actions.has("C_OPEN_BOARD")) courseBoardInformation({ ...state, stateId: "C-S2", displayOpen: false, checkFeedback: "none" }).forEach((id) => ids.add(id));
+  if (actions.has("C_ENROLL_ATTEMPT")) {
+    if (state.workspaceReady) ids.add("course.enrollment.review");
+    else ids.add("course.feedback.preparation_not_confirmed");
+  }
+  if (actions.has("C_DISPLAY_OPEN")) ["course.control.completed_cards", "course.control.due_dates", "course.control.card_size", "course.control.labels"].forEach((id) => ids.add(id));
+  if (actions.has("C_TOUR_START")) ids.add(COURSE_TOUR_STEPS[0].id);
+  if (state.stateId.startsWith("C-S2T-")) {
+    const step = state.tourStep ?? Number(state.stateId.slice(-1));
+    if (actions.has("C_TOUR_NEXT") && step < COURSE_TOUR_STEPS.length) ids.add(COURSE_TOUR_STEPS[step].id);
+    if (actions.has("C_TOUR_PREVIOUS") && step > 1) ids.add(COURSE_TOUR_STEPS[step - 2].id);
+  }
+  if (actions.has("C_CHECK_SETUP")) {
+    const matches = courseRequiredMatchCount(state);
+    const feedbackState: CourseConfigurationState["checkFeedback"] = matches === COURSE_REQUIRED_SETTING_COUNT ? "ready" : `not_ready_${matches}` as CourseConfigurationState["checkFeedback"];
+    const feedback = courseFeedbackInformationId(feedbackState);
+    if (feedback) ids.add(feedback);
+  }
+  if (actions.has("C_CONFIRM_ENROLLMENT")) ids.add("course.enrollment.confirmed");
+  if (actions.has("C_REVIEW_BACK")) courseWorkshopInformation(state).forEach((id) => ids.add(id));
+  return [...ids];
+}
 
 function changeSetting(state: CourseConfigurationState, action: SemanticAction, settingId: CourseSettingId): CourseConfigurationState {
   const allowed = COURSE_SETTING_VALUES[settingId] as readonly string[];
@@ -26,6 +85,11 @@ function changeSetting(state: CourseConfigurationState, action: SemanticAction, 
   const currentValue = String(state[settingId]);
   if (action.before !== undefined && action.before !== currentValue) throw new Error(`Stale before value for ${settingId}`);
   if (nextValue === currentValue) throw new Error(`Setting ${settingId} is already ${nextValue}`);
+
+  // Phase 9: Enforce Display must be open to change its subcontrols
+  if (DISPLAY_SETTING_IDS.includes(settingId) && !state.displayOpen) {
+    throw new Error(`${settingId} cannot be changed while Display is collapsed`);
+  }
 
   const next = { ...state, [settingId]: nextValue } as CourseConfigurationState;
   if (isCourseRequiredSetting(settingId)) {
@@ -47,10 +111,10 @@ export const courseConfigurationModule: WorkflowModule<CourseConfigurationState,
   metadata: {
     id: "course_configuration",
     title: "Course / Configuration",
-    workflowVersion: "course-configuration-1.0.0",
-    observationSchemaVersion: "three-workflow-observation-1",
-    derivationVersion: "course-derivation-1.0.0",
-    representationVersion: "course-view-1.0.0",
+    workflowVersion: COURSE_WORKFLOW_VERSION,
+    observationSchemaVersion: COURSE_OBSERVATION_SCHEMA_VERSION,
+    derivationVersion: COURSE_DERIVATION_VERSION,
+    representationVersion: COURSE_REPRESENTATION_VERSION,
     rendererId: "course_configuration",
     implementationStatus: "conformance_ready",
     humanTimeLimit: null,
@@ -60,6 +124,7 @@ export const courseConfigurationModule: WorkflowModule<CourseConfigurationState,
   measureManifest: courseConfigurationMeasureManifest,
   createInitialState: createCourseConfigurationInitialState,
   createPresentation: createCourseConfigurationPresentation,
+  getAvailableInformationIds: courseAvailableInformationIds,
   getAvailableActions: getCourseConfigurationActions,
   transition({ state, action }) {
     const events: SystemEvent[] = [];
@@ -111,8 +176,8 @@ export const courseConfigurationModule: WorkflowModule<CourseConfigurationState,
       case "C_CHECK_SETUP": {
         if (state.stateId !== "C-S2") throw new Error("Check setup is only available on the Practice Board");
         const count = courseRequiredMatchCount(state);
-        if (count === 4) {
-          return { state: { ...state, workspaceReady: true, checkFeedback: "ready" }, systemEvents: [event("course.verification_succeeded", "verification_succeeded", { matchCount: 4 })], endingStatus: null };
+        if (count === COURSE_REQUIRED_SETTING_COUNT) {
+          return { state: { ...state, workspaceReady: true, checkFeedback: "ready" }, systemEvents: [event("course.verification_succeeded", "verification_succeeded", { matchCount: count })], endingStatus: null };
         }
         return { state: { ...state, workspaceReady: false, checkFeedback: `not_ready_${count}` as CourseConfigurationState["checkFeedback"] }, systemEvents: [event("course.verification_failed", "verification_failed", { matchCount: count })], endingStatus: null };
       }

@@ -6,6 +6,11 @@ export type SendAction = (
   action: Pick<SemanticAction, "id" | "target" | "before" | "after" | "payload">,
 ) => void;
 
+export type CourseRequirementModel = {
+  text: string;
+  emphasis: string;
+};
+
 export type CourseModel = {
   screen:
     | "brief"
@@ -23,10 +28,10 @@ export type CourseModel = {
     availability: string;
     description: string;
     status: string;
-    requirements: Array<{ label: string; value: string }>;
+    requirements: CourseRequirementModel[];
   };
   board?: {
-    requirements: Array<{ label: string; value: string }>;
+    requirements: CourseRequirementModel[];
     view: string;
     groupBy: string;
     displayOpen: boolean;

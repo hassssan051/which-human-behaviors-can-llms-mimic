@@ -16,6 +16,7 @@ export function ActionButton({
   className,
   ariaExpanded,
   ariaControls,
+  renderWhenUnavailable = false,
 }: {
   presentation: Presentation;
   onAction: SendAction;
@@ -33,18 +34,23 @@ export function ActionButton({
   className?: string;
   ariaExpanded?: boolean;
   ariaControls?: string;
+  renderWhenUnavailable?: boolean;
 }) {
   const action = descriptor(presentation, id, target);
-  if (!action) return null;
+  if (!action && !renderWhenUnavailable) return null;
   return (
     <Button
       type="button"
       className={className}
       variant={variant}
-      disabled={disabled || !action.enabled}
+      disabled={disabled || !action?.enabled}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
-      onClick={() => onAction({ id, ...(target ? { target } : {}) })}
+      onClick={
+        action
+          ? () => onAction({ id, ...(target ? { target } : {}) })
+          : undefined
+      }
     >
       {children}
     </Button>
