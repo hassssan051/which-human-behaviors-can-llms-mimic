@@ -335,9 +335,9 @@ export function createInformationDecisionPresentation(
   return {
     id: context.presentationId,
     workflowId: "information_decision",
-    workflowVersion: "information-decision-1.1.0",
+    workflowVersion: "information-decision-1.2.0",
     observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
-    representationVersion: "information-view-1.1.0",
+    representationVersion: "information-view-1.2.0",
     stateId: state.stateId,
     stateParameters: state,
     conditionVariant: context.conditionVariant,

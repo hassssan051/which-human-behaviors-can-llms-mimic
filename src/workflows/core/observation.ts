@@ -13,6 +13,7 @@ export const CORE_SYSTEM_EVENT_IDS = [
   "core.initial_state_presented",
   "core.initial_information_exposed",
   "core.state_presented",
+  "core.goal_achieved",
   "core.session_interruption",
   "core.technical_invalid",
 ] as const;

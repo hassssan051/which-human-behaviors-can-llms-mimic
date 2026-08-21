@@ -210,10 +210,10 @@ export const informationDecisionModule: WorkflowModule<
   metadata: {
     id: "information_decision",
     title: "Information / Decision",
-    workflowVersion: "information-decision-1.1.0",
+    workflowVersion: "information-decision-1.2.0",
     observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
     derivationVersion: "information-derivation-1.0.0",
-    representationVersion: "information-view-1.1.0",
+    representationVersion: "information-view-1.2.0",
     rendererId: "information_decision",
     implementationStatus: "conformance_ready",
     humanTimeLimit: null,
@@ -434,6 +434,7 @@ export const informationDecisionModule: WorkflowModule<
             stateId: "I-S4",
             primaryRoom: roomId,
             backupRoom,
+            selectionMode: "primary",
             reviewReturnAvailable: false,
             searchOrigin: "none",
             currentRoom: null,
@@ -463,6 +464,7 @@ export const informationDecisionModule: WorkflowModule<
             ...state,
             stateId: "I-S4",
             backupRoom: roomId,
+            selectionMode: "primary",
             reviewReturnAvailable: false,
             searchOrigin: "none",
             currentRoom: null,
@@ -554,6 +556,7 @@ export const informationDecisionModule: WorkflowModule<
           state: {
             ...state,
             stateId: "I-S4",
+            selectionMode: "primary",
             reviewReturnAvailable: false,
             searchOrigin: "none",
             currentRoom: null,
@@ -596,7 +599,7 @@ export const informationDecisionModule: WorkflowModule<
             }),
             ...(state.primaryRoom === "juniper"
               ? [
-                  event("information.reservation_confirmed", "goal_achieved", {
+                  event("core.goal_achieved", "goal_achieved", {
                     primaryRoom: state.primaryRoom,
                   }),
                 ]

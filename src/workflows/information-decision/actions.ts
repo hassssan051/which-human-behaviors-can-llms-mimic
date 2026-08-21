@@ -232,7 +232,7 @@ export function getInformationDecisionActions(
     return [
       d({
         id: "I_CHANGE_PRIMARY",
-        family: "reverse_commitment",
+        family: "navigate",
         label: "Change primary",
       }),
       ...(state.backupRoom

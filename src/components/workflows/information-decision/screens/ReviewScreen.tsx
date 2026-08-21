@@ -1,7 +1,6 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import type { InformationModel, WorkflowComponentProps } from "../types";
 import { ActionButton } from "../components/ActionButton";
 import { MeetingBrief } from "../components/MeetingBrief";
@@ -28,20 +27,6 @@ export function ReviewScreen({
         disabled={disabled}
       />
       <Card className="panel border-0 shadow-none bg-transparent">
-        <div className="mb-">
-          <ActionButton
-            presentation={presentation}
-            onAction={onAction}
-            id="I_CHANGE_PRIMARY"
-            variant="ghost"
-            className="text-slate-500 hover:text-slate-900 px-2 -ml-2"
-            disabled={disabled}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Back to rooms
-          </ActionButton>
-        </div>
-
         <div className="mb-">
           <span className="uppercase text-xs font-extrabold text-[#2B3654] tracking-widest mb-2 opacity-80 block">
             Review reservation

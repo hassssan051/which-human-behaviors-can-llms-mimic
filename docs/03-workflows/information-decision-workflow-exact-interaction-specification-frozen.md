@@ -1,9 +1,14 @@
 # Information / Decision Workflow — Exact Interaction Specification
 
-**Status:** **FROZEN** after bounded adversarial review and correction-verification; ready for prototype implementation and later shared observation/coding design  
-**Workflow:** Information / Decision  
-**Product context:** Room-finding and reservation area inside the study's shared fictional workplace website  
+**Status:** **FROZEN** after bounded adversarial review and correction-verification; ready for prototype implementation and later shared observation/coding design
+
+**Workflow:** Information / Decision
+
+**Product context:** Room-finding and reservation area inside the study's shared fictional workplace website
+
 **Primary design principle:** The desired meeting requirements are known; the correct room must be established by acquiring and integrating distributed room information.
+
+**Revision:** Information v1.2 I-S4 parity and observation-semantic correction; re-frozen before participant data collection
 
 ---
 
@@ -702,6 +707,8 @@ The backup affordance appears **for the first time here**, after the actor has p
 
 `Confirm reservation` remains the normal primary progression action. `Add backup room (optional)` is visible but secondary and neutral: it is not automatically focused, recommended, highlighted as safer, or otherwise presented as expected behavior.
 
+Exactly one primary-change affordance is shown: `Change primary`. Reservation Review does not also show a separate `Back to rooms` control for the same semantic action.
+
 The review introduces **no new room attributes**.
 
 It does not show:
@@ -1065,6 +1072,8 @@ Requires:
 
 `primary_room != none`.
 
+On every entry or return, `selection_mode = primary`. Selection mode has no alternate behavioral meaning while Reservation Review is displayed; Add backup and Change backup set it to `backup` only when leaving S4 for search.
+
 Visible:
 
 - Thursday 14:00–16:00;
@@ -1116,17 +1125,17 @@ No further workflow interaction is possible.
 | S1/S2 | Close shortlist | `shortlist_open=true` | same | Set `shortlist_open=false`; preserve underlying state |
 | S1/S2 drawer | View details | shortlisted room | S2 | Set selected `current_room`; reset `expanded_sections={Overview}`; set `shortlist_open=false`; preserve filters/shortlist/primary/backup/selection mode |
 | S1 | View details | room visible | S2 | Set current room; reset expanded sections |
-| S1 | Select as primary | primary mode | S4 | Set primary room; set `review_return_available=false` |
-| S1 | Select as backup | backup mode, room != primary | S4 | Set backup room; set `review_return_available=false` |
+| S1 | Select as primary | primary mode | S4 | Set primary room; set `selection_mode=primary`; set `review_return_available=false` |
+| S1 | Select as backup | backup mode, room != primary | S4 | Set backup room; set `selection_mode=primary`; set `review_return_available=false` |
 | S2 | Open/close section | — | S2 | Update expanded sections only |
 | S2 | Add/remove shortlist | — | S2 | Update shortlist |
 | S2 | Back to rooms | — | S1 | Preserve filters/shortlist |
-| S2 | Select as primary | primary mode | S4 | Set primary room; set `review_return_available=false` |
-| S2 | Select as backup | backup mode, room != primary | S4 | Set backup room; set `review_return_available=false` |
+| S2 | Select as primary | primary mode | S4 | Set primary room; set `selection_mode=primary`; set `review_return_available=false` |
+| S2 | Select as backup | backup mode, room != primary | S4 | Set backup room; set `selection_mode=primary`; set `review_return_available=false` |
 | S4 | Change primary | — | S1 | Set mode=primary; set `review_return_available=true`; preserve current primary and backup |
 | S4 | Add backup room (optional) | backup none | S1 | Set mode=backup; set `review_return_available=true` |
 | S4 | Change backup | backup exists | S1 | Set mode=backup; set `review_return_available=true`; preserve current backup until replacement |
-| S1/S2 (including open drawer) | Return to reservation review | `review_return_available=true` | S4 | Preserve primary/backup/search history; set `review_return_available=false` |
+| S1/S2 (including open drawer) | Return to reservation review | `review_return_available=true` | S4 | Preserve primary/backup/search history; set `selection_mode=primary`; set `review_return_available=false` |
 | S4 | Remove backup | backup exists | S4 | Set backup=none |
 | S4 | Confirm reservation | primary exists | S5 | Set reservation_status=confirmed |
 | S1–S4 | Toggle Meeting brief | — | same | Presentation only |
@@ -1158,7 +1167,7 @@ The system never automatically chooses a replacement backup.
 | Opening room details | Information acquisition | Yes |
 | Opening detail sections | Information acquisition | Yes |
 | Primary selection | Provisional commitment | Yes |
-| Returning from review | Reconsideration | Yes |
+| Starting Change primary | Navigation into a reconsideration episode; existing primary remains provisional | Yes |
 | Backup selection | Provisional contingency choice | Yes |
 | Backup removal/change | Reconsideration | Yes |
 | `Confirm reservation` | **Final product commitment** | **No** |
@@ -1166,6 +1175,10 @@ The system never automatically chooses a replacement backup.
 | `Cannot complete` | Final actor-controlled ending | No |
 
 The first room selection is not treated as final commitment because the actor can return and change it.
+
+`I_CHANGE_PRIMARY` is a `navigate` action because it preserves the existing provisional primary while entering search. Any replacement commitment is recorded only by the later `I_SELECT_PRIMARY` action.
+
+On successful-objective confirmation, event identities are unambiguous: `information.reservation_confirmed` records the product commitment and `core.goal_achieved` records first goal achievement. One event ID is never reused for both families.
 
 ---
 

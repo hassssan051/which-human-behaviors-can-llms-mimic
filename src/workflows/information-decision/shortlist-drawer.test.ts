@@ -86,7 +86,7 @@ describe("Information shortlist drawer conformance", () => {
       primaryRoom: "juniper",
     };
     const searchEpisodes = [
-      apply(reviewBase, { id: "I_CHANGE_PRIMARY", family: "reverse_commitment" }),
+      apply(reviewBase, { id: "I_CHANGE_PRIMARY", family: "navigate" }),
       apply(reviewBase, { id: "I_ADD_BACKUP_MODE", family: "navigate" }),
       apply({ ...reviewBase, backupRoom: "willow" }, { id: "I_CHANGE_BACKUP_MODE", family: "navigate" }),
     ];
@@ -137,9 +137,9 @@ describe("Information shortlist drawer conformance", () => {
 
   it("uses the revised versions only after conformance is ready", () => {
     const presentation = createInformationDecisionPresentation(finder(), context);
-    expect(informationDecisionModule.metadata.workflowVersion).toBe("information-decision-1.1.0");
-    expect(informationDecisionModule.metadata.representationVersion).toBe("information-view-1.1.0");
-    expect(informationDecisionModule.metadata.observationSchemaVersion).toBe("three-workflow-observation-1.2.0");
+    expect(informationDecisionModule.metadata.workflowVersion).toBe("information-decision-1.2.0");
+    expect(informationDecisionModule.metadata.representationVersion).toBe("information-view-1.2.0");
+    expect(informationDecisionModule.metadata.observationSchemaVersion).toBe("three-workflow-observation-1.3.0");
     expect(informationDecisionModule.metadata.implementationStatus).toBe("conformance_ready");
     expect(presentation.workflowVersion).toBe(informationDecisionModule.metadata.workflowVersion);
     expect(presentation.representationVersion).toBe(informationDecisionModule.metadata.representationVersion);

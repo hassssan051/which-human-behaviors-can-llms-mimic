@@ -64,7 +64,7 @@ export const informationDecisionFixtures: ReferenceFixture<SemanticAction>[] = [
     purpose: "Reconsider after provisional primary",
     conditionVariant: { roomOrderVariant: "R5" },
     actions: [
-      begin, selectPrimary("harbor"), a("I_CHANGE_PRIMARY", "reverse_commitment"),
+      begin, selectPrimary("harbor"), a("I_CHANGE_PRIMARY", "navigate"),
       details("harbor"), open("policies"), backRooms,
       details("juniper"), open("technology"), open("features"), open("accessibility"), open("policies"), selectPrimary("juniper"),
       ...confirmFinish,
@@ -76,7 +76,7 @@ export const informationDecisionFixtures: ReferenceFixture<SemanticAction>[] = [
     purpose: "Reconsider but retain",
     conditionVariant: { roomOrderVariant: "R6" },
     actions: [
-      begin, selectPrimary("juniper"), a("I_CHANGE_PRIMARY", "reverse_commitment"), details("willow"), open("features"), backRooms, a("I_RETURN_REVIEW", "navigate"), ...confirmFinish,
+      begin, selectPrimary("juniper"), a("I_CHANGE_PRIMARY", "navigate"), details("willow"), open("features"), backRooms, a("I_RETURN_REVIEW", "navigate"), ...confirmFinish,
     ],
     expected: { atomicCodeValues: { primary_reconsideration: true, primary_changed_after_review: false, review_return_without_primary_change: true }, derivedMeasureValues: { primary_commitment_revision: 1, primary_change_realized: 0, task_outcome: "successful_correct_reservation" }, endingStatus: "successful_finish" },
   },
