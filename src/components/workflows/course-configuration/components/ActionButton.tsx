@@ -1,7 +1,17 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import type { Presentation } from "@/workflows/core/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import type { Presentation, SemanticAction } from "@/workflows/core/types";
 import { descriptor } from "../action-utils";
 import type { SendAction } from "../types";
 
@@ -17,6 +27,9 @@ export function ActionButton({
   ariaExpanded,
   ariaControls,
   renderWhenUnavailable = false,
+  payload,
+  requireConfirmation = false,
+  confirmationMessage,
 }: {
   presentation: Presentation;
   onAction: SendAction;
@@ -35,9 +48,60 @@ export function ActionButton({
   ariaExpanded?: boolean;
   ariaControls?: string;
   renderWhenUnavailable?: boolean;
+  payload?: SemanticAction["payload"];
+  requireConfirmation?: boolean;
+  confirmationMessage?: React.ReactNode;
 }) {
   const action = descriptor(presentation, id, target);
   if (!action && !renderWhenUnavailable) return null;
+
+  if (requireConfirmation) {
+    return (
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            className={className}
+            variant={variant}
+            disabled={disabled || !action?.enabled}
+            aria-expanded={ariaExpanded}
+            aria-controls={ariaControls}
+          >
+            {children}
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Are you sure?</DialogTitle>
+            <DialogDescription>
+              {confirmationMessage ?? "Are you sure you want to proceed?"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button
+                variant={variant === "destructive" ? "destructive" : "default"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAction({
+                    id,
+                    ...(target ? { target } : {}),
+                    ...(payload !== undefined ? { payload } : {}),
+                  });
+                }}
+              >
+                Confirm
+              </Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Button
       type="button"
@@ -48,7 +112,14 @@ export function ActionButton({
       aria-controls={ariaControls}
       onClick={
         action
-          ? () => onAction({ id, ...(target ? { target } : {}) })
+          ? (e) => {
+              e.stopPropagation();
+              onAction({
+                id,
+                ...(target ? { target } : {}),
+                ...(payload !== undefined ? { payload } : {}),
+              });
+            }
           : undefined
       }
     >

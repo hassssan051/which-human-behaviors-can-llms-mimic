@@ -72,14 +72,14 @@ export function getTroubleshootingRecoveryActions(state: TroubleshootingRecovery
     case "T-S3D": return [d({ id: "T_CLOSE_DETAILS", family: "close_information", label: "Close" }), ...globals(state)];
     case "T-S3R": return [
       d({ id: "T_RENAME_SAVE", family: "attempt_recovery", label: "Save", target: state.currentFileId, payloadSchema: { required: "non-empty filename" } }),
-      d({ id: "T_RENAME_CANCEL", family: "navigate", label: "Cancel" }),
+      d({ id: "T_RENAME_CANCEL", family: "close_information", label: "Cancel" }),
       ...globals(state),
     ];
     case "T-S4": return [
       d({ id: "T_EXPORT_SELECT", family: "select_option", label: "PDF document", target: "pdf" }),
       d({ id: "T_EXPORT_SELECT", family: "select_option", label: "Word document", target: "word" }),
       d({ id: "T_EXPORT_SELECT", family: "select_option", label: "Plain text", target: "text" }),
-      d({ id: "T_EXPORT_CANCEL", family: "navigate", label: "Cancel" }),
+      d({ id: "T_EXPORT_CANCEL", family: "close_information", label: "Cancel" }),
       d({ id: "T_EXPORT_COMMIT", family: "attempt_recovery", label: "Export", enabled: state.exportFormat !== "none", payloadSchema: { selectedFormat: state.exportFormat } }),
       ...globals(state),
     ];

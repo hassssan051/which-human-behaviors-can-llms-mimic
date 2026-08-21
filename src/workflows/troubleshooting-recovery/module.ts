@@ -93,10 +93,10 @@ export const troubleshootingRecoveryModule: WorkflowModule<TroubleshootingRecove
   metadata: {
     id: "troubleshooting_recovery",
     title: "Troubleshooting / Recovery",
-    workflowVersion: "troubleshooting-recovery-1.0.0",
+    workflowVersion: "troubleshooting-recovery-1.1.0",
     observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
     derivationVersion: "troubleshooting-derivation-1.0.0",
-    representationVersion: "troubleshooting-view-1.0.0",
+    representationVersion: "troubleshooting-view-1.1.0",
     rendererId: "troubleshooting_recovery",
     implementationStatus: "conformance_ready",
     humanTimeLimit: null,
@@ -275,7 +275,7 @@ export const troubleshootingRecoveryModule: WorkflowModule<TroubleshootingRecove
         if (state.stateId !== "T-S7") throw new Error("Return to upload error is unavailable");
         return {
           state: { ...state, stateId: state.lastErrorState, helpOpen: false },
-          systemEvents: [event(state.lastErrorState === "T-S1" ? "troubleshooting.standardized_failure_presented" : "troubleshooting.add_rejected", "feedback_shown", { return: true, fileId: state.currentFileId })],
+          systemEvents: [event(state.lastErrorState === "T-S1" ? "troubleshooting.standardized_failure_presented" : "troubleshooting.failure_redisplayed", "feedback_shown", { return: true, fileId: state.currentFileId })],
           endingStatus: null,
         };
 

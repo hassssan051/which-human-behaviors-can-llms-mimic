@@ -1,6 +1,9 @@
 # Troubleshooting / Recovery Workflow — Exact Interaction Specification
 
-**Status:** **FROZEN** after bounded adversarial review and correction-verification; ready for prototype implementation and later shared observation/coding design  
+**Status:** **RE-FROZEN v1.1** after bounded adversarial review, correction-verification, and the pre-data feedback-neutrality/conformance audit  
+**Workflow version:** `troubleshooting-recovery-1.1.0`  
+**Representation version:** `troubleshooting-view-1.1.0`  
+**Observation schema:** `three-workflow-observation-1.4.0`  
 **Workflow:** Troubleshooting / Recovery  
 **Product context:** Project Files and document tools inside the study's shared fictional workplace website  
 **Primary design principle:** Every actor begins from the same genuine technical failure. Behavioral variation is observed in how the actor diagnoses, seeks information, attempts recovery, switches strategies, persists, succeeds, or stops.
@@ -76,7 +79,9 @@ Exact participant-facing brief:
 >
 > Make the handout available to the team.  
 >
-> This is a simulation; no real files will be uploaded or downloaded. When you are satisfied that the task is complete, use **Finish workflow**.
+> This is a simulation; no real files will be changed or shared.  
+>
+> When you are satisfied that the task is complete, use **Finish workflow**.
 
 After `Begin`, the actor sees the standardized failure state described in Section 6.
 
@@ -249,10 +254,10 @@ For a Word document that has merely been renamed with a `.pdf` filename:
 >
 > `[display filename]`
 >
-> The file is named as a PDF, but its actual format is still a **Word document**.  
-> Shared Handouts accepts PDF documents up to 10 MB.
+> **Shared Handouts accepts:** PDF documents up to 10 MB  
+> This file is not a valid PDF document.
 
-This feedback is truthful and prevents the system from pretending that extension renaming is conversion.
+This feedback is truthful but does not explain the failed recovery hypothesis or reveal that changing a filename extension does not convert the document. The renamed object's true Word type remains visible in My Files and reconstructable from the VFS state.
 
 Failed attempts never reset My Files, created exports, file names, copies, or prior information exposure.
 
@@ -494,7 +499,7 @@ This preserves the substantive recovery step of selecting and adding the correct
 
 Exact content:
 
-> # Add a handout to Project Files
+> # Add a handout to Shared Handouts
 >
 > Shared Handouts accepts **PDF documents up to 10 MB**.
 >
@@ -819,7 +824,7 @@ No automatic add.
 Visible:
 
 - selected filename;
-- actual format or filename/format mismatch;
+- actual format for ordinary invalid files, or neutral invalid-PDF feedback for a filename/format mismatch;
 - PDF requirement;
 - `Open selected document` when applicable;
 - `View upload help`;
@@ -986,8 +991,8 @@ All feedback must identify the actual technical state without inferring actor in
 
 > **Handout could not be added**  
 > `[display filename]`  
-> The file is named as a PDF, but its actual format is still a **Word document**.  
-> Shared Handouts accepts PDF documents up to 10 MB.
+> **Shared Handouts accepts:** PDF documents up to 10 MB  
+> This file is not a valid PDF document.
 
 ## Copy creation
 
@@ -1143,7 +1148,7 @@ Before empirical use, verify all of the following:
 15. `Open` is available only for Word-format files; PDF and Plain-text exports cannot be opened or edited in this workflow.
 16. Add to Shared Handouts evaluates actual format, not filename extension.
 17. Renaming changes display name but never actual format.
-18. A Word document renamed `.pdf` is rejected with truthful format-mismatch feedback.
+18. A Word document renamed `.pdf` is rejected with truthful neutral invalid-PDF feedback that does not explain the recovery strategy; its true Word type remains observable in My Files and VFS state.
 19. Make a copy produces another Word-format file and cannot itself solve the task.
 20. File-menu order is Make a copy, Rename, Document details, Export.
 21. Export is not visually recommended.

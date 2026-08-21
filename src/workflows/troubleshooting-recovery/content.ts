@@ -1,9 +1,9 @@
 import { formatLabel, type VirtualFile } from "./data";
 
-export const TROUBLESHOOTING_TASK_BRIEF = `The Project Meeting Handout needs to be available in the team's Shared Handouts folder. An earlier attempt to add the supplied document did not work.\n\nMake the handout available to the team.\n\nThis is a simulation; no real files will be uploaded or downloaded. When you are satisfied that the task is complete, use Finish workflow.`;
+export const TROUBLESHOOTING_TASK_BRIEF = `The Project Meeting Handout needs to be available in the team's Shared Handouts folder. An earlier attempt to add the supplied document did not work.\n\nMake the handout available to the team.\n\nThis is a simulation; no real files will be changed or shared.\n\nWhen you are satisfied that the task is complete, use Finish workflow.`;
 
 export const TROUBLESHOOTING_HELP = {
-  title: "Add a handout to Project Files",
+  title: "Add a handout to Shared Handouts",
   paragraphs: [
     "Shared Handouts accepts PDF documents up to 10 MB.",
     "If your source document uses another format, create a PDF copy using the document application's export options. The original file can remain unchanged.",
@@ -29,7 +29,10 @@ export const TROUBLESHOOTING_INFORMATION_IDS = [
 ] as const;
 
 export function isPdfNamedWord(file: VirtualFile): boolean {
-  return file.actualFormat === "word_document" && file.displayName.trim().toLowerCase().endsWith(".pdf");
+  return (
+    file.actualFormat === "word_document" &&
+    file.displayName.trim().toLowerCase().endsWith(".pdf")
+  );
 }
 
 export function initialFailureView() {
@@ -48,7 +51,7 @@ export function subsequentFailureView(file: VirtualFile) {
       kind: "extension_mismatch" as const,
       title: "Handout could not be added",
       filename: file.displayName,
-      body: "The file is named as a PDF, but its actual format is still a Word document.",
+      body: "This file is not a valid PDF document.",
       accepts: "Shared Handouts accepts PDF documents up to 10 MB.",
     };
   }

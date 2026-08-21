@@ -24,12 +24,13 @@ export function EnrollmentConfirmedScreen({
         </CardHeader>
         <CardContent>
           <h2>{confirmed.name}</h2>
-          <p>{confirmed.time}</p>
+          <p className="mb-4">{confirmed.time}</p>
           <ActionButton
             presentation={presentation}
             onAction={onAction}
             id="C_FINISH"
             variant="default"
+            payload={{ skipDialog: true }}
             disabled={disabled}
           >
             Finish workflow

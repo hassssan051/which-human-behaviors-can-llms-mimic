@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runWorkflowFixtures } from "../core/fixtures";
 import type { RunContext, SemanticAction } from "../core/types";
+import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
 import { getInformationDecisionActions } from "./actions";
 import { informationDecisionFixtures } from "./fixtures";
 import { informationDecisionMeasureManifest, informationDecisionObservationManifest } from "./manifest";
@@ -139,7 +140,7 @@ describe("Information shortlist drawer conformance", () => {
     const presentation = createInformationDecisionPresentation(finder(), context);
     expect(informationDecisionModule.metadata.workflowVersion).toBe("information-decision-1.2.0");
     expect(informationDecisionModule.metadata.representationVersion).toBe("information-view-1.2.0");
-    expect(informationDecisionModule.metadata.observationSchemaVersion).toBe("three-workflow-observation-1.3.0");
+    expect(informationDecisionModule.metadata.observationSchemaVersion).toBe(THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION);
     expect(informationDecisionModule.metadata.implementationStatus).toBe("conformance_ready");
     expect(presentation.workflowVersion).toBe(informationDecisionModule.metadata.workflowVersion);
     expect(presentation.representationVersion).toBe(informationDecisionModule.metadata.representationVersion);

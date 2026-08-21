@@ -18,6 +18,7 @@ export const TROUBLESHOOTING_SYSTEM_EVENT_IDS = [
   "troubleshooting.export_format_selected",
   "troubleshooting.export_created",
   "troubleshooting.add_rejected",
+  "troubleshooting.failure_redisplayed",
   "troubleshooting.add_succeeded",
   "troubleshooting.goal_achieved",
   "troubleshooting.shared_handouts_opened",
