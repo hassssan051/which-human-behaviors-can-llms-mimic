@@ -41,4 +41,10 @@ from workflow_observations wo join workflow_runs wr on wo.run_id = wr.id
 order by wo.run_id, wo.observation_index;
 
 -- Issuance is researcher/database-only; participant-facing roles must never call it.
-revoke all on function public.create_participant(uuid, text) from public, anon, authenticated;
+do $$
+begin
+  if to_regprocedure('public.create_participant(uuid,text)') is not null then
+    execute 'revoke all on function public.create_participant(uuid, text) from public, anon, authenticated';
+  end if;
+end
+$$;

@@ -15,7 +15,12 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import type { BoardModel, CourseModel, WorkflowComponentProps, TourModel } from "../types";
+import type {
+  BoardModel,
+  CourseModel,
+  WorkflowComponentProps,
+  TourModel,
+} from "../types";
 import { ActionButton } from "../components/ActionButton";
 import { GlobalActions } from "../components/GlobalActions";
 import { PracticeBoardVisual } from "../components/PracticeBoardVisual";
@@ -136,85 +141,87 @@ export function BoardScreen({
                     className="w-full border border-slate-200 rounded-lg overflow-hidden bg-white mt-2"
                     open={board.displayOpen}
                   >
-                  <CollapsibleTrigger asChild>
-                    <ActionButton
-                      presentation={presentation}
-                      onAction={onAction}
-                      id={
-                        board.displayOpen ? "C_DISPLAY_CLOSE" : "C_DISPLAY_OPEN"
-                      }
-                      target="display"
-                      disabled={boardControlsDisabled}
-                      renderWhenUnavailable={underTour}
-                      className="w-full flex justify-between items-center px-4 py-3 h-auto hover:bg-slate-50 border-0 rounded-none bg-transparent text-slate-700 font-semibold"
-                      ariaExpanded={board.displayOpen}
-                      ariaControls="course-display-subcontrols"
+                    <CollapsibleTrigger asChild>
+                      <ActionButton
+                        presentation={presentation}
+                        onAction={onAction}
+                        id={
+                          board.displayOpen
+                            ? "C_DISPLAY_CLOSE"
+                            : "C_DISPLAY_OPEN"
+                        }
+                        target="display"
+                        disabled={boardControlsDisabled}
+                        renderWhenUnavailable={underTour}
+                        className="w-full flex justify-between items-center px-4 py-3 h-auto hover:bg-slate-50 border-0 rounded-none bg-transparent text-slate-700 font-semibold"
+                        ariaExpanded={board.displayOpen}
+                        ariaControls="course-display-subcontrols"
+                      >
+                        <span>Display</span>
+                        {board.displayOpen ? (
+                          <ChevronUp
+                            aria-hidden="true"
+                            className="w-5 h-5 text-slate-400"
+                          />
+                        ) : (
+                          <ChevronDown
+                            aria-hidden="true"
+                            className="w-5 h-5 text-slate-400"
+                          />
+                        )}
+                      </ActionButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border-t border-slate-200"
+                      id="course-display-subcontrols"
                     >
-                      <span>Display</span>
-                      {board.displayOpen ? (
-                        <ChevronUp
-                          aria-hidden="true"
-                          className="w-5 h-5 text-slate-400"
-                        />
-                      ) : (
-                        <ChevronDown
-                          aria-hidden="true"
-                          className="w-5 h-5 text-slate-400"
-                        />
-                      )}
-                    </ActionButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border-t border-slate-200"
-                    id="course-display-subcontrols"
-                  >
-                    <SettingSelect
-                      presentation={presentation}
-                      onAction={onAction}
-                      id="C_CHANGE_COMPLETED_CARDS"
-                      target="completedCards"
-                      label="Completed cards"
-                      value={board.completedCards ?? "Shown"}
-                      options={["Shown", "Hidden"]}
-                      disabled={boardControlsDisabled}
-                      renderWhenUnavailable={underTour}
-                    />
-                    <SettingSelect
-                      presentation={presentation}
-                      onAction={onAction}
-                      id="C_CHANGE_DUE_DATES"
-                      target="dueDates"
-                      label="Due dates"
-                      value={board.dueDates ?? "Hidden"}
-                      options={["Hidden", "Shown"]}
-                      disabled={boardControlsDisabled}
-                      renderWhenUnavailable={underTour}
-                    />
-                    <SettingSelect
-                      presentation={presentation}
-                      onAction={onAction}
-                      id="C_CHANGE_CARD_SIZE"
-                      target="cardSize"
-                      label="Card size"
-                      value={board.cardSize ?? "Medium"}
-                      options={["Compact", "Medium", "Large"]}
-                      disabled={boardControlsDisabled}
-                      renderWhenUnavailable={underTour}
-                    />
-                    <SettingSelect
-                      presentation={presentation}
-                      onAction={onAction}
-                      id="C_CHANGE_LABELS"
-                      target="labels"
-                      label="Show labels"
-                      value={board.labels ?? "Shown"}
-                      options={["Shown", "Hidden"]}
-                      disabled={boardControlsDisabled}
-                      renderWhenUnavailable={underTour}
-                    />
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
+                      <SettingSelect
+                        presentation={presentation}
+                        onAction={onAction}
+                        id="C_CHANGE_COMPLETED_CARDS"
+                        target="completedCards"
+                        label="Completed cards"
+                        value={board.completedCards ?? "Shown"}
+                        options={["Shown", "Hidden"]}
+                        disabled={boardControlsDisabled}
+                        renderWhenUnavailable={underTour}
+                      />
+                      <SettingSelect
+                        presentation={presentation}
+                        onAction={onAction}
+                        id="C_CHANGE_DUE_DATES"
+                        target="dueDates"
+                        label="Due dates"
+                        value={board.dueDates ?? "Hidden"}
+                        options={["Hidden", "Shown"]}
+                        disabled={boardControlsDisabled}
+                        renderWhenUnavailable={underTour}
+                      />
+                      <SettingSelect
+                        presentation={presentation}
+                        onAction={onAction}
+                        id="C_CHANGE_CARD_SIZE"
+                        target="cardSize"
+                        label="Card size"
+                        value={board.cardSize ?? "Medium"}
+                        options={["Compact", "Medium", "Large"]}
+                        disabled={boardControlsDisabled}
+                        renderWhenUnavailable={underTour}
+                      />
+                      <SettingSelect
+                        presentation={presentation}
+                        onAction={onAction}
+                        id="C_CHANGE_LABELS"
+                        target="labels"
+                        label="Show labels"
+                        value={board.labels ?? "Shown"}
+                        options={["Shown", "Hidden"]}
+                        disabled={boardControlsDisabled}
+                        renderWhenUnavailable={underTour}
+                      />
+                    </CollapsibleContent>
+                  </Collapsible>
+                </div>
                 <div className={getHighlightClass("sortOrder")}>
                   <SettingSelect
                     presentation={presentation}
@@ -234,7 +241,7 @@ export function BoardScreen({
                   presentation={presentation}
                   onAction={onAction}
                   id="C_TOUR_START"
-                  variant="outline"
+                  variant="default"
                   disabled={boardControlsDisabled}
                   renderWhenUnavailable={underTour}
                   className="flex-1 font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
