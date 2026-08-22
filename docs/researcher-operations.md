@@ -14,11 +14,7 @@ To create a participant and generate a code:
    const hash = crypto.createHash('sha256').update(`${process.env.CODE_PEPPER}:58319427`).digest('hex');
    console.log(hash);
    ```
-3. In Supabase SQL Editor, insert the new participant using the RPC function or an `INSERT` statement:
-   ```sql
-   -- Call the convenience function
-   SELECT create_participant('YOUR-COHORT-UUID', 'GENERATED_HASH');
-   ```
+3. Use the server-side `issueParticipant` researcher operation with the cohort ID, a unique pseudonymous reference, and the generated hash. It atomically creates the participant and all three frozen-version workflow assignments. Do not use direct participant inserts or the `create_participant` RPC.
 4. Securely provide the unhashed `58319427` code to the participant.
 
 ## 2. Inspecting Participant Progress

@@ -5,12 +5,17 @@ import { cohorts, participants, surveyResponses, workflowAssignments } from "@/d
 import { participantCodeSchema } from "@/lib/study/schemas";
 import { hashAccessCode, setParticipantSession } from "@/lib/study/session";
 import { assertSameOrigin } from "@/lib/study/request-security";
+import { accessCodeLimiterKey, clearAccessCodeRateLimit, isAccessCodeRateLimited, recordFailedAccessCodeAttempt } from "@/lib/study/access-code-rate-limit";
 
 export async function POST(request: Request) {
   try { assertSameOrigin(request); }
   catch { return NextResponse.json({ error: "origin_rejected" }, { status: 403 }); }
   try {
     const { code, browser } = participantCodeSchema.parse(await request.json());
+    const limiterKey = accessCodeLimiterKey(request);
+    if (await isAccessCodeRateLimited(limiterKey)) {
+      return NextResponse.json({ error: "too_many_attempts", message: "Too many attempts. Please wait a few minutes and try again." }, { status: 429 });
+    }
     const db = database();
     const [record] = await db.select({
       participantId: participants.id,
@@ -22,7 +27,14 @@ export async function POST(request: Request) {
       currentWorkflowOrdinal: participants.currentWorkflowOrdinal,
     }).from(participants).innerJoin(cohorts, eq(participants.cohortId, cohorts.id))
       .where(and(eq(participants.accessCodeHash, hashAccessCode(code)), eq(participants.active, true))).limit(1);
-    if (!record || record.withdrawnAt) return NextResponse.json({ error: "invalid_code" }, { status: 401 });
+    if (!record || record.withdrawnAt) {
+      await recordFailedAccessCodeAttempt(limiterKey);
+      if (await isAccessCodeRateLimited(limiterKey)) {
+        return NextResponse.json({ error: "too_many_attempts", message: "Too many attempts. Please wait a few minutes and try again." }, { status: 429 });
+      }
+      return NextResponse.json({ error: "invalid_code" }, { status: 401 });
+    }
+    await clearAccessCodeRateLimit(limiterKey);
     if (record.surveyMode === "external") {
       const [survey] = await db.select({ total: count() }).from(surveyResponses).where(eq(surveyResponses.participantId, record.participantId));
       if (survey.total !== 20) return NextResponse.json({ error: "external_survey_not_ready" }, { status: 409 });

@@ -74,6 +74,14 @@ export const participants = pgTable("participants", {
   withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
 }, (table) => [uniqueIndex("participant_cohort_reference_unique").on(table.cohortId, table.reference)]);
 
+/** Durable, privacy-preserving failed access-code limiter. Never stores an IP or code. */
+export const participantLoginRateLimits = pgTable("participant_login_rate_limits", {
+  keyHash: text("key_hash").primaryKey(),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+  failedAttemptCount: integer("failed_attempt_count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const workflowAssignments = pgTable("workflow_assignments", {
   id: uuid("id").primaryKey().defaultRandom(),
   participantId: uuid("participant_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
