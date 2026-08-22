@@ -244,7 +244,7 @@ export function BoardScreen({
                   variant="default"
                   disabled={boardControlsDisabled}
                   renderWhenUnavailable={underTour}
-                  className="flex-1 font-medium text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
+                  className="flex-1 font-medium "
                 >
                   <Map aria-hidden="true" className="w-4 h-4 mr-2" />
                   Take quick tour
