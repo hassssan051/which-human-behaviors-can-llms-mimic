@@ -26,6 +26,8 @@ const evidence = (records: ObservationRecord[]) =>
   records.map((record) => record.observationIndex);
 const technical = (trace: ObservationRecord[]) =>
   trace.some((record) => record.qualityStatus === "technical_invalid");
+const missing = (trace: ObservationRecord[]) =>
+  trace.some((record) => record.qualityStatus === "missing_critical_evidence");
 const administrative = (trace: ObservationRecord[]) =>
   ["administrative_action_limit", "human_time_limit"].includes(
     trace.at(-1)?.endingStatus ?? "",
@@ -244,17 +246,17 @@ export function deriveInformationDecisionAtomicCodes(
   const primaryAnalysis = primaryChangeAnalysis(trace);
 
   const confirm = firstConfirmation(trace);
-  const confirmIndex =
-    confirm?.observationIndex ??
-    trace.at(-1)?.observationIndex ??
-    Number.POSITIVE_INFINITY;
+  // Observations represent the state *before* their actor action.  Therefore
+  // the representation paired with Finish/Abandon (and the one paired with
+  // confirmation) is still within the post-primary acquisition window.
+  const postWindowEnd = confirm?.observationIndex ?? Number.POSITIVE_INFINITY;
   const postWindow =
     fpIndex === null
       ? []
       : trace.filter(
           (record) =>
             record.observationIndex > fpIndex &&
-            record.observationIndex < confirmIndex,
+            record.observationIndex <= postWindowEnd,
         );
   const postRegisteredAll = fieldPairs(postWindow, false);
   const postRelevantAll = fieldPairs(postWindow, true);
@@ -566,6 +568,8 @@ export function deriveInformationDecisionAtomicCodes(
         ? item
         : { ...item, value: null, status: "technical_invalid" },
     );
+  if (missing(trace))
+    return output.map((item) => ({ ...item, value: null, status: "missing" }));
   return output;
 }
 
@@ -915,6 +919,16 @@ export function deriveInformationDecisionMeasures(
               .filter((record) => record.qualityStatus === "technical_invalid")
               .map((record) => record.observationIndex),
           ),
+    );
+  if (missing(trace))
+    return measures.map((measure) =>
+      unavailableMeasure(
+        measure.id,
+        "missing",
+        trace
+          .filter((record) => record.qualityStatus === "missing_critical_evidence")
+          .map((record) => record.observationIndex),
+      ),
     );
   return measures;
 }

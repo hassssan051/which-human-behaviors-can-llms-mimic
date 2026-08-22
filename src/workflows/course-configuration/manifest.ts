@@ -2,6 +2,7 @@ import type { MeasureDefinition, MeasureManifest, ObservationManifest } from "..
 import { CORE_SYSTEM_EVENT_IDS } from "../core/observation";
 import { COURSE_ACTION_IDS } from "./actions";
 import { COURSE_INFORMATION_IDS } from "./content";
+import { domainForMeasure } from "../../lib/study/derived-measure-domain-contract";
 
 export const COURSE_SYSTEM_EVENT_IDS = [
   "course.begin",
@@ -43,7 +44,7 @@ const interpretation = {
 };
 
 function definition(id: string, valueType: string, description: string, meta: MeasureDefinition["interpretation"]): MeasureDefinition {
-  return { id, valueType, description, interpretation: meta };
+  return { id, valueType, valueDomain: domainForMeasure(id, valueType, "course"), description, interpretation: meta };
 }
 
 export const courseConfigurationMeasureManifest: MeasureManifest = {

@@ -208,6 +208,8 @@ export interface TraceValidation {
 export interface MeasureDefinition {
   id: string;
   valueType: string;
+  /** Frozen machine-readable valid-value/range and special-status contract. */
+  valueDomain: MeasureValueDomain;
   description: string;
   interpretation: {
     behavioralFamily: string;
@@ -215,6 +217,14 @@ export interface MeasureDefinition {
     evidenceStatus: string;
     majorCompetingExplanations: string[];
   };
+}
+
+export interface MeasureValueDomain {
+  validValues?: JsonPrimitive[];
+  minimum?: number;
+  maximum?: number;
+  denominator?: number;
+  allowedNonValidStatuses: Exclude<MeasureValueStatus, "valid">[];
 }
 
 export interface ObservationManifest {

@@ -2,6 +2,7 @@ import type { MeasureDefinition, MeasureManifest, ObservationManifest } from "..
 import { CORE_SYSTEM_EVENT_IDS } from "../core/observation";
 import { TROUBLESHOOTING_RECOVERY_ACTION_IDS } from "./actions";
 import { TROUBLESHOOTING_INFORMATION_IDS } from "./content";
+import { domainForMeasure } from "../../lib/study/derived-measure-domain-contract";
 
 export const TROUBLESHOOTING_SYSTEM_EVENT_IDS = [
   ...CORE_SYSTEM_EVENT_IDS,
@@ -45,7 +46,7 @@ const definition = (
   candidateFacetRelevance: string[],
   evidenceStatus: string,
   majorCompetingExplanations: string[],
-): MeasureDefinition => ({ id, valueType, description, interpretation: { behavioralFamily, candidateFacetRelevance, evidenceStatus, majorCompetingExplanations } });
+): MeasureDefinition => ({ id, valueType, valueDomain: domainForMeasure(id, valueType, "troubleshooting"), description, interpretation: { behavioralFamily, candidateFacetRelevance, evidenceStatus, majorCompetingExplanations } });
 
 export const troubleshootingMeasureManifest: MeasureManifest = {
   definitions: [

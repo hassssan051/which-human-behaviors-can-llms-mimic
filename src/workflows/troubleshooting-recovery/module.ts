@@ -1,6 +1,6 @@
 import { validateObservationSequence } from "../core/observation";
 import type { JsonValue, RunContext, SemanticAction, SystemEvent, WorkflowModule } from "../core/types";
-import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
+import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION, TROUBLESHOOTING_DERIVATION_VERSION } from "../core/versions";
 import { getTroubleshootingRecoveryActions } from "./actions";
 import { deriveTroubleshootingRecoveryAtomicCodes, deriveTroubleshootingRecoveryMeasures } from "./derive";
 import { troubleshootingRecoveryFixtures } from "./fixtures";
@@ -95,7 +95,7 @@ export const troubleshootingRecoveryModule: WorkflowModule<TroubleshootingRecove
     title: "Troubleshooting / Recovery",
     workflowVersion: "troubleshooting-recovery-1.1.0",
     observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
-    derivationVersion: "troubleshooting-derivation-1.0.0",
+    derivationVersion: TROUBLESHOOTING_DERIVATION_VERSION,
     representationVersion: "troubleshooting-view-1.1.0",
     rendererId: "troubleshooting_recovery",
     implementationStatus: "conformance_ready",

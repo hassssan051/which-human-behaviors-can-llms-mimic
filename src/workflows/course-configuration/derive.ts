@@ -11,6 +11,7 @@ const isSettingChange = (record: ObservationRecord) => actorId(record)?.startsWi
 const settingTarget = (record: ObservationRecord) => record.actorAction?.target as CourseSettingId | undefined;
 const isAdministrativeCensor = (trace: ObservationRecord[]) => ["administrative_action_limit", "human_time_limit"].includes(trace.at(-1)?.endingStatus ?? "");
 const isTechnicalInvalid = (trace: ObservationRecord[]) => trace.some((record) => record.qualityStatus === "technical_invalid");
+const hasMissingCriticalEvidence = (trace: ObservationRecord[]) => trace.some((record) => record.qualityStatus === "missing_critical_evidence");
 
 function code(id: string, value: AtomicCode["value"], evidenceObservationIndexes: number[] = [], status: MeasureValueStatus = "valid"): AtomicCode {
   return { id, value: status === "valid" ? value : null, status, evidenceObservationIndexes };
@@ -138,6 +139,7 @@ export function deriveCourseConfigurationAtomicCodes(trace: ObservationRecord[])
   ];
 
   if (isTechnicalInvalid(trace)) return output.map((item) => item.id === "finish_invoked" || item.id === "abandon_invoked" ? item : { ...item, value: null, status: "technical_invalid" });
+  if (hasMissingCriticalEvidence(trace)) return output.map((item) => ({ ...item, value: null, status: "missing" }));
   return output;
 }
 
@@ -167,6 +169,7 @@ export function deriveCourseConfigurationMeasures(trace: ObservationRecord[]): D
   const firstChange = settingChanges[0];
 
   const technical = isTechnicalInvalid(trace);
+  const missing = hasMissingCriticalEvidence(trace);
   const tech = (id: string) => unavailableMeasure(id, "technical_invalid", trace.filter((record) => record.qualityStatus === "technical_invalid").map((record) => record.observationIndex));
 
   let firstGuidance: DerivedMeasure;
@@ -235,7 +238,9 @@ export function deriveCourseConfigurationMeasures(trace: ObservationRecord[]): D
     validMeasure("task_outcome", taskOutcome, trace.length ? [trace.at(-1)!.observationIndex] : []),
   ];
 
-  return technical ? measures.map((measure) => measure.id === "task_outcome" ? measure : tech(measure.id)) : measures;
+  if (technical) return measures.map((measure) => measure.id === "task_outcome" ? measure : tech(measure.id));
+  if (missing) return measures.map((measure) => unavailableMeasure(measure.id, "missing", trace.filter((record) => record.qualityStatus === "missing_critical_evidence").map((record) => record.observationIndex)));
+  return measures;
 }
 
 // Preserve numerator/denominator metadata without widening the generic helper signature.

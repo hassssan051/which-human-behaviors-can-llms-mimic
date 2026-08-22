@@ -1,0 +1,1559 @@
+
+
+
+
+Frozen Observation and Coding Specification
+
+Course / Configuration • Information / Decision • Troubleshooting / Recovery
+
+Human–LLM Behavioral Fidelity Study
+
+
+
+Document status
+Decision
+Status
+RE-FROZEN after the pre-data Course v1.1 complexity revision, Information v1.2 I-S4 parity/observation-semantic revision, and Troubleshooting v1.1 feedback-neutrality/event-semantic revision; ready for prototype instrumentation and planned human data collection
+Human sample plan
+20–25 human participants; each participant completes all three workflows
+Pilot decision
+No separate empirical pilot
+Freeze rule
+Raw observations, coding rules, and predefined candidate measures are fixed before inspecting survey–behavior associations
+Interpretation rule
+Behavior is an outcome; GenderMag facets are measured independently by the Facet Survey
+Reference traces
+Required as conformance/unit-test fixtures; not a participant pilot
+
+
+
+Authority. This document governs the shared observation architecture and workflow-specific coding for the three currently frozen workflows. The underlying actor-visible interactions remain governed by their frozen exact interaction specifications. If this document and an interaction specification conflict about what an actor can see or do, the interaction specification controls and this document must be corrected.
+
+Primary source documents: Course / Configuration Workflow — Exact Interaction Specification; Information / Decision Workflow — Exact Interaction Specification; Troubleshooting / Recovery Workflow — Exact Interaction Specification; Observation Schema: Concise Requirements; Human–LLM Behavioral Fidelity Study: Simplified Research Design; GenderMag Behavioral Indicators for Technology-Interaction Studies.
+
+
+
+1. Purpose, Scope, and Frozen Study Decision
+
+This document translates the three frozen web workflows into a single machine-computable observation and coding architecture. It defines what must be reconstructable from every human or LLM run, how raw observations become atomic codes, how predefined behavioral measures are computed, how endings and invalid traces are handled, and which reference traces must reproduce predetermined outputs. The Course-specific rules below incorporate the pre-data v1.1 interaction revision, the Information-specific rules incorporate the pre-data v1.2 I-S4 parity and observation-semantic revision, and the Troubleshooting-specific rules incorporate the pre-data v1.1 neutral fake-PDF feedback and unambiguous event semantics. All three are re-frozen before human data collection.
+
+The study does not use workflow behavior to assign GenderMag facets. Human facet values come independently from the validated GenderMag Facet Survey. Workflow behavior is the outcome to be related to those measured values and later compared with profile-conditioned LLM behavior.
+
+
+1.1 No separate empirical pilot
+
+The project will not run a separate participant pilot. The planned 20–25 human participants constitute the human study sample and each will complete all three workflows. Consequently, empirical pilot-dependent acceptance or rejection of behavioral indicators is removed from the study sequence.
+
+The replacement safeguard is pre-data freezing: the raw observation catalogue, atomic coding rules, and predefined candidate behavioral measures in this document must be fixed before examining associations between human GenderMag facet scores and workflow behavior. If new measures are created after inspecting those associations, they must be explicitly reported as exploratory and cannot silently replace the frozen measures in the primary analysis.
+
+
+1.2 What is and is not empirically established
+
+
+The interaction specifications establish actor-visible opportunities and deterministic task behavior.
+
+
+This observation specification establishes reproducible measurement of those opportunities and behaviors.
+
+
+The human study establishes the observed facet–behavior relationships in this sample; it does not transform every candidate behavior into a separately validated psychometric indicator.
+
+
+The later human–LLM comparison asks whether agents reproduce the human behavioral patterns conditional on facet profiles and workflow state.
+
+
+2. Shared Observation Architecture
+
+
+2.1 Universal observation unit
+
+One canonical observation describes one actor-visible state followed, when applicable, by one accepted semantic actor action and its deterministic consequence:
+
+state before → exposed information / available actions → actor action → system consequence → state after
+
+Initial presentation, administrative stopping, and technical-invalid events may have no preceding actor action. Raw device events or model-tool mechanics may be retained technically, but they do not become cross-actor behavioral actions unless they instantiate a canonical semantic action.
+Field
+Required meaning
+run_id
+Unique workflow-run identifier.
+workflow_id
+course_configuration, information_decision, or troubleshooting_recovery.
+actor_type
+human or agent.
+actor_profile_id
+Link to independently measured/assigned five-facet profile.
+condition_variant
+All workflow order/counterbalance variants applicable to the run.
+observation_index
+Monotonic index within the run.
+state_before_id
+Canonical top-level state before the action.
+state_before_parameters
+Complete substantive state payload.
+representation_evidence_id
+Link to reproducible evidence of the represented human/agent state.
+exposed_information_ids
+Information units currently represented.
+available_action_ids
+Semantic actions currently exposed and enabled.
+actor_action
+Accepted canonical semantic action, or null for non-actor events.
+system_events
+Deterministic consequences of the action.
+state_after_id
+Canonical top-level state after the action.
+state_after_parameters
+Complete resulting state payload.
+goal_current_before/after
+Whether the objective currently holds before and after.
+goal_achieved_ever_before/after
+Whether the objective has ever been achieved.
+commitment_state_before/after
+Workflow-specific provisional/final commitment state.
+ending_status
+Null unless the run terminates.
+quality_status
+valid, missing_critical_evidence, or technical_invalid.
+
+
+
+
+2.2 Shared exposure model
+
+An information unit is exposed only when it is actually represented to the actor in the current state. Existence elsewhere in the product is not exposure.
+Status
+Meaning
+available_not_exposed
+Reachable through a currently available action but not currently represented.
+available_information_ids
+information currently exposed OR directly revealable through exactly one currently exposed + enabled semantic action; no transitive future reachability.
+exposed_current
+Represented to the actor now.
+exposed_previous
+Exposed earlier in the run but not currently represented.
+never_available
+Not reachable in the actor’s realized state/condition.
+
+
+
+For each registered information unit retain first_exposure_index, last_exposure_index, exposure_count, and whether each presentation is new or repeated. Exposure is never treated as evidence of attention, reading, comprehension, memory, or agreement.
+
+
+2.3 Shared available-action model
+Property
+Meaning
+exists_in_state
+The interaction specification defines the action in the current state.
+exposed
+The actor can perceive the action in the current representation.
+enabled
+The action can currently be executed.
+selected
+The actor executed it.
+
+
+
+An unexposed, disabled, or unreachable action cannot contribute to an opportunity denominator. This is the basis for distinguishing “no” from “not applicable.”
+
+
+2.4 Canonical semantic actor-action vocabulary
+Action family
+Definition
+navigate
+Move between substantive product states.
+open_information
+Expose task-relevant or product information without changing substantive task data.
+close_information
+Remove currently exposed information.
+select_option
+Choose a value within a local control without yet producing an external state change when the workflow separates selection from application.
+change_value
+Modify a reversible product value.
+apply_filter
+Set/change a result-set constraint.
+clear_filter
+Clear one or more result-set constraints.
+add_to_set
+Add an item to a shortlist/backup-like set.
+remove_from_set
+Remove an item from such a set.
+request_guidance
+Invoke optional procedural help/tour/support.
+progress_guidance
+Navigate within guidance.
+verify
+Ask the system to evaluate the current substantive state.
+attempt_progression
+Try to progress despite unmet/unverified conditions.
+commit_provisional
+Choose a reversible substantive candidate.
+reverse_commitment
+Reverse or leave a provisional commitment.
+commit_final
+Perform an irreversible product-level commitment.
+attempt_recovery
+Execute a substantive recovery hypothesis or transformation.
+finish
+Invoke Finish workflow.
+abandon
+Invoke Cannot complete.
+
+
+
+
+2.5 Shared system-event vocabulary
+System event
+Definition
+state_presented
+A state/representation is rendered.
+information_exposed
+One or more registered information units become represented.
+feedback_shown
+Deterministic product feedback is displayed.
+substantive_state_changed
+Task data or persistent state changes.
+verification_failed
+Explicit verification returns unmet state.
+verification_succeeded
+Explicit verification returns satisfied state.
+readiness_invalidated
+Previously verified intermediate readiness becomes false.
+commitment_recorded
+Provisional or final product commitment changes.
+object_created
+A workflow object/file is deterministically created.
+action_rejected
+Attempt accepted by UI but product rule rejects its intended effect.
+goal_achieved
+Objective becomes true for the first time.
+goal_lost
+Objective later becomes false where the workflow permits this.
+administrative_stop
+External action/time budget ends the run.
+technical_invalid
+Parity or trace reconstruction is not trustworthy.
+ending_recorded
+Terminal research ending is fixed.
+
+
+
+
+2.6 Shared behavioral semantics
+Term
+Frozen meaning
+Information acquisition
+Actor action whose deterministic effect newly exposes registered task/product information.
+Guidance/help use
+Actor deliberately invokes an optional product-provided procedural aid.
+Exploration
+Interaction with substantive functionality or information not strictly required by the minimal remaining progression requirements at that moment; descriptive only, not facet attribution.
+Attempt
+Actor executes an enabled substantive action intended to change, verify, progress, commit, or recover.
+Ineffective attempt
+Accepted attempt that does not produce its intended task-progress state under the deterministic rules.
+Verification
+Explicit actor request for evaluation of current state.
+Provisional commitment
+Substantive choice with an ordinary defined reversal still available.
+Final commitment
+Irreversible workflow-specific product decision.
+Reversal
+Actor action restores a previously held substantive value or reverses a provisional commitment.
+Backtracking
+Navigation from a later decision/progression state to an earlier state in order to continue interacting.
+Revisit
+Re-entry to a previously entered information/product state.
+Repeated strategy
+Another qualifying strategy action from the same preregistered strategy family without an intervening family switch.
+Strategy switch
+Transition between two different preregistered strategy families in the qualifying strategy sequence.
+Recovery
+Movement from a recognized difficulty/failure situation to a state in which task progress becomes possible again.
+Goal achievement
+Objective product criterion becomes true.
+Finish
+Actor invokes the global workflow-ending control.
+Abandonment
+Actor invokes Cannot complete.
+Administrative stop
+Externally imposed study termination; not actor behavior.
+Technical invalidity
+Trace/parity integrity is insufficient for behavioral analysis; not actor behavior.
+
+
+
+
+2.7 Ending, censoring, invalidity, and missing-value semantics
+Value/category
+Frozen interpretation
+0 / no
+Actor was eligible for the measure and the defined behavior did not occur.
+not_applicable
+The defining opportunity did not occur or the actor never became eligible.
+censored
+A nonbehavioral administrative stop occurred before the measure could be fully determined.
+technical_invalid
+Required parity/state/action evidence cannot be trusted.
+missing
+Evidence expected in an otherwise valid trace is absent; this is a data-quality issue, not a behavioral value.
+successful_finish
+Finish invoked while the workflow-specific successful objective/commitment criterion holds.
+incomplete_finish
+Finish invoked before successful product completion.
+explicit_abandonment
+Cannot complete invoked.
+administrative_action_limit
+Study action limit ends the run.
+human_time_limit
+Human-only administrative censoring; not equated with an agent ending.
+technical_invalid_ending
+Run excluded from behavioral outcome distributions but retained for attrition/quality reporting.
+
+
+
+
+2.8 Human–LLM parity and evidentiary contract
+
+Every accepted semantic action must be linked to evidence sufficient to establish the task-relevant representation supplied immediately before the action. For humans, this is the corresponding rendered state; for agents, it is the screenshot plus simplified state/action description. Hidden, collapsed, filtered-out, or future-state information must not appear in the agent representation when it is not available to the human.
+
+Exact screenshot formats, hashes, storage systems, model-invocation archives, and infrastructure provenance belong to the technical protocol. This schema requires the evidentiary link, not a particular storage technology.
+
+
+2.9 Role of reference traces
+
+Reference traces are not an empirical pilot. They are hand-constructed conformance fixtures with predetermined expected observations, codes, and derived values. Their purpose is to test that the frozen interaction, instrumentation, canonicalization, coding rules, and formulas agree before participant data are collected.
+
+
+They detect logging defects such as hidden information being exposed to the agent.
+
+
+They detect coding defects such as treating an ineligible behavior as “no” instead of not_applicable.
+
+
+They detect formula defects such as postcommitment information leaking into a precommitment measure.
+
+
+They provide regression tests when the prototype implementation changes without changing the frozen research logic.
+
+
+2.10 Minimal interpretation metadata
+
+Interpretation metadata is retained only at the level needed to prevent post-hoc construct storytelling and to support later human–LLM comparison. Each derived measure has four interpretation fields: behavioral_family, candidate_facet_relevance, evidence_status, and major_competing_explanations. These are hypotheses about scientific interpretation, not labels that convert behavior into a facet score.
+
+
+
+3. Workflow Observation Schema I — Course / Configuration
+
+Behavioral situation: the target state is known; the actor learns and manipulates an unfamiliar reversible interface, may use optional guidance, resolves one bounded outcome-to-control interpretation requirement, verifies readiness, and then enrolls. Configuration correctness and verified readiness are separate states.
+
+Pre-data Course v1.1 revision: Sort cards is now required because the workshop outcome specifies that, within each status group, work due sooner must appear first. The deterministic mapping is Sort cards = Due date. Five settings now affect readiness, two remain unconstrained, and verification uses X of 5. This revision was made before inspection of human survey–behavior associations.
+
+
+3.1 Persistent state and top-level states
+State
+Meaning
+Critical parameters
+C-S0
+Task brief
+None beyond run metadata.
+C-S1
+Workshop page
+workspace_ready, enrollment_status.
+C-S2
+Practice Board
+Seven setting values, workspace_ready, check_feedback, display_open.
+C-S2T-1…6
+Quick Tour steps
+tour_step plus unchanged underlying configuration/readiness.
+C-S3
+Enrollment review
+workspace_ready must be true.
+C-S4
+Enrollment confirmed
+enrollment_status=enrolled; objective achieved.
+C-ST
+Terminal
+Ending category and terminal state snapshot.
+
+
+
+Researcher-side required_match_count ∈ {0,1,2,3,4,5} may be computed from the five required settings at every state. It is not actor-visible except through explicit Check setup feedback. Therefore required_match_count=5 does not imply workspace_ready=true.
+
+
+3.2 Registered exposure catalogue
+Exposure family
+Registered units
+Task
+Task brief.
+Workshop requirements
+Use the board layout; organize work by status; keep completed work out of view; make due dates visible; within each status group, show work due sooner first. The implementation mapping is View=Board; Group=Status; Completed=Hidden; Due dates=Shown; Sort=Due date.
+Workshop status
+Not yet confirmed / Workspace ready.
+Practice Board shell
+Board content; View; Group; collapsed Display; Sort; Tour; Check setup; Return.
+Display subcontrols
+Completed cards; Due dates; Card size; Show labels, only when Display is opened.
+Tour
+Each of six tour steps independently.
+Verification feedback
+0–4 of 5 match, or Workspace ready.
+Readiness invalidation
+Setup changed feedback.
+Premature progression
+Preparation not confirmed feedback.
+Enrollment
+Enrollment review and enrollment confirmation.
+
+
+
+
+3.3 Canonical Course action catalogue
+Action ID
+Shared family
+Workflow meaning
+C_BEGIN
+navigate
+Begin.
+C_OPEN_BOARD
+navigate
+Workshop → Practice Board.
+C_RETURN_WORKSHOP
+navigate
+Practice Board → Workshop.
+C_DISPLAY_OPEN/CLOSE
+open_information / close_information
+Toggle Display presentation only.
+C_TOUR_START
+request_guidance
+Start Quick Tour.
+C_TOUR_NEXT/PREVIOUS
+progress_guidance
+Navigate tour.
+C_TOUR_EXIT/FINISH
+navigate
+Return from tour without configuration change.
+C_CHANGE_*
+change_value
+Change one of seven settings; record target and before/after values.
+C_CHECK_SETUP
+verify
+Evaluate current five required settings.
+C_ENROLL_ATTEMPT
+attempt_progression
+Enroll from Workshop page.
+C_REVIEW_BACK
+reverse_commitment
+Enrollment Review → Workshop.
+C_CONFIRM_ENROLLMENT
+commit_final
+Record enrollment.
+C_FINISH
+finish
+End workflow.
+C_ABANDON
+abandon
+Explicit abandonment.
+
+
+
+
+3.4 Atomic Course coding rules
+Atomic code
+Allowed values
+Frozen rule
+board_entered
+yes/no
+Yes iff C-S2 is entered at least once.
+tour_started
+yes/no/N/A
+N/A if board never entered; yes iff C_TOUR_START occurs.
+tour_start_count
+integer/N/A
+Count of tour entries.
+unique_tour_steps_exposed
+0–6/N/A
+Unique S2T steps historically exposed.
+tour_completed_once
+yes/no/N/A
+Yes iff step 6 is followed by Finish Tour.
+tour_before_first_setting_change
+yes/no/N/A
+Eligible iff a setting change occurs; compare first Tour Start with first change.
+tour_after_first_setting_change
+yes/no/N/A
+Eligible iff a setting change occurs; any later Tour Start.
+display_opened
+yes/no/N/A
+N/A if board never entered.
+setting_change_count
+integer/N/A
+Count of canonical setting-change events.
+unique_settings_changed
+0–7/N/A
+Distinct setting targets changed.
+unique_required_settings_changed
+0–5/N/A
+Distinct required targets changed.
+unique_unconstrained_settings_changed
+0–2/N/A
+Card size and labels targets changed.
+setting_reversal_count
+integer/N/A
+Change sets a target to a value previously held earlier in the same run.
+required_setting_reversal_count
+integer/N/A
+Same rule, required targets only.
+check_count
+integer/N/A
+Count Check setup actions.
+first_check_match_count
+0–5/N/A
+required_match_count immediately before first Check.
+failed_check_count
+integer/N/A
+Checks with 0–4 matches.
+successful_check_count
+integer/N/A
+Checks with 5 matches.
+readiness_achieved
+yes/no/N/A
+Yes iff a verification succeeds.
+tour_after_failed_check
+yes/no/N/A/censored
+Eligible after first failed check; Tour Start before next successful check/ending.
+configuration_changed_after_failed_check
+yes/no/N/A/censored
+Eligible after first failed check; setting change before next Check/ending.
+readiness_invalidation_count
+integer/N/A
+Count required-setting changes while ready.
+reverified_after_invalidation
+yes/no/N/A/censored
+Eligible after invalidation; later successful Check restores readiness.
+premature_enrollment_count
+integer
+Enroll attempts while workspace_ready=false.
+review_entered
+yes/no
+C-S3 entered.
+review_back_count
+integer/N/A
+Back actions from C-S3.
+enrollment_confirmed
+yes/no
+Confirm enrollment action occurred.
+goal_achieved
+yes/no
+C-S4 reached.
+finish_invoked
+yes/no
+Finish selected.
+abandon_invoked
+yes/no
+Cannot complete selected.
+
+
+
+
+3.5 Predefined Course derived measures
+Measure
+Behavioral family
+Formula / coding rule
+guidance_uptake
+guidance/orientation
+I(tour_started=yes); eligible when board entered.
+tour_coverage
+guidance/orientation
+unique_tour_steps_exposed / 6; non-user receives 0 if board was entered.
+first_guidance_timing
+guidance/orientation
+Categorical from first Tour Start with precedence: before_any_setting_change; else after_readiness if workspace_ready=true at Tour Start; else after_failed_check if any failed Check has already occurred; else after_setting_change_before_failed_check; never_used if no Tour.
+setting_breadth
+configuration breadth
+unique_settings_changed / 7.
+required_setting_breadth
+configuration breadth
+unique_required_settings_changed / 5.
+unconstrained_setting_breadth
+optional exploration
+unique_unconstrained_settings_changed / 2.
+broader_manipulation
+optional exploration
+1 iff any unconstrained setting is changed.
+any_setting_reversal
+reversible manipulation
+1 iff setting_reversal_count &gt; 0.
+reversal_breadth
+reversible manipulation
+distinct setting targets ever reversed / distinct setting targets ever changed; N/A if no setting changed.
+first_verification_stage
+verification
+first_check_match_count / 5; N/A if no Check.
+verification_strategy
+verification
+no_verification; verification_before_full_match; first_verification_at_full_match.
+failed_verification_recovery_mode
+verification/recovery
+After first failed Check until next Check/ending: configuration_only; guidance_only; configuration_and_guidance; neither.
+post_readiness_exploration
+post-readiness behavior
+After first readiness success and before first Enrollment Review: any setting change, Tour Start, Display toggle, or additional Check. Required navigation to Workshop and Enroll does not count.
+readiness_invalidation
+post-readiness behavior
+1 iff readiness_invalidation_count &gt; 0.
+reverification_after_invalidation
+verification/recovery
+Among invalidators, whether readiness is restored by a later successful Check before ending.
+premature_progression_attempts
+progression
+premature_enrollment_count.
+review_reconsideration
+commitment/reconsideration
+1 iff Enrollment Review is entered and Back is used at least once.
+review_cycle_count
+commitment/reconsideration
+Number of distinct entries to C-S3.
+task_outcome
+global usability
+successful_finish; incomplete_finish; explicit_abandonment; administrative_censoring; technical_invalid.
+
+
+
+
+3.6 Minimal Course interpretation metadata
+Measure/family
+Candidate facet relevance
+Evidence status
+Major competing explanations
+guidance_uptake / first_guidance_timing
+Learning style
+Relatively strong GenderMag-linked interaction evidence
+Self-efficacy, familiarity, risk, interface difficulty
+tour_coverage
+Learning style
+Supportive but not unique
+Confusion, thoroughness, unfamiliarity
+unconstrained_setting_breadth
+Motivation; learning style
+Exploratory / theory-supported
+Curiosity, misunderstanding, prior experience
+setting reversal
+Learning style; risk
+Theory-supported
+Error correction, slips, confusion
+first_verification_stage
+Learning style; risk
+Candidate operationalization
+Task confidence, requirement interpretation, memory, interface clarity
+failed_verification_recovery_mode
+Self-efficacy; learning style
+Theory-grounded, multiply determined
+Actual difficulty, requirement interpretation, risk, prior error
+post_readiness_exploration
+Motivation; learning style
+Exploratory
+Verification uncertainty, curiosity
+goal/end outcomes
+Multiple facets
+Global usability outcome
+Experience, difficulty, chance
+
+
+
+
+3.7 Course reference traces
+Fixture
+Canonical trace
+Required expected outputs
+C-R1 Direct completion
+Board → set five required values (including Sort=Due date) → Check success → Workshop → Enroll → Confirm → Finish
+tour=0; unconstrained=0; first_verification_stage=1.0; failed_check_count=0; successful finish.
+C-R2 Tour-first
+Board → Tour 1–6 → Finish Tour → configure → Check → enroll
+first_guidance_timing=before_any_setting_change; tour_coverage=1.0.
+C-R3 Premature enrollment
+Workshop → Enroll(not ready) → Board → configure → Check → enroll
+premature_progression_attempts=1; later successful finish.
+C-R4 Failed-check recovery
+Board → configure View/Group/Completed/Due dates but leave Sort=Manual → Check(4/5) → Tour → set Sort=Due date → Check success → enroll
+first_verification_stage=.8; failed_check_count=1; tour_after_failed_check=yes; later successful verification demonstrates recovery from the bounded sort-interpretation requirement.
+C-R5 Reversible exploration
+Board → Card size Large → Medium → configure → Check → enroll
+unconstrained_setting_breadth=1/2; setting_reversal_count ≥1.
+C-R6 Readiness invalidation
+Configure five required settings → Check success → Sort changed away from Due date → restored to Due date → Check success → enroll
+readiness_invalidation=1; reverified_after_invalidation=yes.
+C-R7 Post-ready exploration
+Configure → Check success → change Card size → Tour → return/enroll
+post_readiness_exploration=yes; readiness_invalidation=no.
+C-R8 Review backtracking
+Ready → Enroll → Back → return to Enroll → Confirm
+review_reconsideration=yes; review_cycle_count=2.
+C-R9 Incomplete finish
+Configure correctly → Check success → Finish before enrollment
+readiness_achieved=yes; goal_achieved=no; incomplete_finish.
+C-R10 Technical parity failure
+Display collapsed but agent representation contains hidden Display subcontrols
+technical_invalid; excluded from behavioral distributions; retained in quality reporting.
+
+
+
+
+
+4. Workflow Observation Schema II — Information / Decision
+
+Behavioral situation: the actor knows the meeting requirements but must acquire and integrate distributed room information, decide how broadly/deeply to inspect alternatives, make a reversible primary selection, optionally reconsider it, optionally search for a backup, and then confirm.
+
+
+4.1 Persistent state and top-level states
+State
+Meaning
+Critical parameters
+I-S0
+Task brief
+Meeting brief only.
+I-S1
+Room Finder
+room_order_variant; five filter values; filtered result set; shortlist; shortlist_open; primary_room; backup_room; selection_mode; review_return_available; meeting_brief_open.
+I-S2
+Room Details
+current_room; expanded_sections resets to {Overview} on entry; shortlist_open; inherited search/selection state.
+I-S4
+Reservation Review
+primary_room required; backup_room may be none; selection_mode=primary on every entry/return; exactly one Change primary affordance; review search actions available.
+I-S5
+Reservation Recorded
+reservation_status=confirmed; final primary/backup.
+I-ST
+Terminal
+Ending and final state snapshot.
+
+Pre-data Information v1.1 shortlist-drawer revision: I-S3 is removed. shortlist_open is a presentation-only boolean on I-S1 and I-S2, initially false. I_OPEN_SHORTLIST (open_information) and I_CLOSE_SHORTLIST (close_information) preserve filters/result membership, shortlist, primary/backup, selection mode, current room, and expanded sections. While open, only drawer actions, close, applicable review return, and global study actions are available. Drawer exposure is shortlist membership plus summary-only room information. View Details closes the drawer, enters I-S2 for the selected room, resets expanded sections to {Overview}, and preserves other persistent state. Pre-data Information v1.2 I-S4 revision: Reservation Review shows exactly one Change primary affordance; every entry or return to I-S4 normalizes selection_mode=primary; I_CHANGE_PRIMARY is navigate because it preserves the provisional primary while entering search. On successful-objective confirmation, information.reservation_confirmed is the commitment_recorded event and core.goal_achieved is the distinct goal_achieved event.
+
+Each room has 20 registered information fields in five four-field sections: Overview, Technology, Room features, Accessibility, and Policies. The five meeting-relevant fields are Capacity, Integrated video calling, Physical writable surface, Step-free access, and External visitors. Result cards expose name plus Overview fields Building, Floor, Capacity, and Room type; Overview is expanded by default on detail entry, while the other four sections are collapsed.
+
+
+4.2 Registered exposure catalogue
+Exposure family
+Registered units
+Meeting brief
+All required and strongly preferred meeting requirements when the brief is represented.
+Room-result summaries
+For each currently visible room: name, building, floor, capacity, room type.
+Filter state
+Five filter controls and current selected values; filtered result membership.
+Room details
+For current room, each of five detail sections and each of 20 room-field pairs when represented.
+Shortlist drawer
+When shortlist_open=true: shortlist membership plus name, building, floor, capacity, and room type for shortlisted rooms in assigned order. No Technology, Room features, Accessibility, or Policies fields are exposed merely by opening the drawer.
+Primary commitment
+Current primary identity when selected/reviewed.
+Backup affordance
+First appears at Reservation Review; optional contingency explanation.
+Backup search
+Same room-information environment in selection_mode=backup.
+Reservation review
+Primary/backup names only; no new registered room field.
+Final confirmation
+Reservation recorded with primary/backup/time; no correctness feedback.
+
+
+
+
+4.3 Canonical Information/Decision action catalogue
+Action ID
+Shared family
+Workflow meaning
+I_BEGIN
+navigate
+Begin.
+I_SET_FILTER
+apply_filter
+Set/change one of five filters.
+I_CLEAR_FILTER
+clear_filter
+Clear one or more filters.
+I_VIEW_DETAILS
+open_information
+From Finder or an open drawer, enter Room Details for the selected visible/shortlisted room; drawer entry closes shortlist_open and resets expanded_sections to {Overview}.
+I_OPEN_SECTION / I_CLOSE_SECTION
+open_information / close_information
+Expose/hide one detail section.
+I_SHORTLIST_ADD / REMOVE
+add_to_set / remove_from_set
+Update shortlist membership.
+I_OPEN_SHORTLIST
+open_information
+Set shortlist_open=true without changing top-level or substantive state.
+I_CLOSE_SHORTLIST
+close_information
+Set shortlist_open=false and restore the exact underlying I-S1/I-S2 state.
+I_SELECT_PRIMARY
+commit_provisional
+Set/replace provisional primary in primary mode.
+I_CHANGE_PRIMARY
+navigate
+Reservation Review → primary-change search; existing provisional primary remains until a later I_SELECT_PRIMARY replacement.
+I_RETURN_REVIEW
+navigate
+Return from review-entered search/details (including open shortlist drawer) without forcing a new choice.
+I_ADD_BACKUP_MODE / I_CHANGE_BACKUP_MODE
+navigate
+Enter backup-selection search.
+I_SELECT_BACKUP
+commit_provisional
+Set/replace backup, excluding current primary.
+I_REMOVE_BACKUP
+reverse_commitment
+Set backup=none.
+I_CONFIRM_RESERVATION
+commit_final
+Record final reservation.
+I_TOGGLE_BRIEF
+open_information / close_information
+Presentation only.
+I_FINISH
+finish
+End workflow.
+I_ABANDON
+abandon
+Explicit abandonment.
+
+
+
+
+4.4 Atomic Information/Decision coding rules
+Atomic code
+Allowed values
+Frozen rule
+first_primary_room
+room_id/N/A
+Room selected at the first I_SELECT_PRIMARY; N/A if never selected.
+first_primary_correct
+yes/no/N/A
+Yes iff first_primary_room=Juniper.
+primary_selection_count
+integer
+Count all I_SELECT_PRIMARY actions.
+unique_primary_rooms_selected
+0–7
+Distinct rooms ever held as primary.
+primary_change_mode_entries
+integer/N/A
+Count I_CHANGE_PRIMARY actions; N/A if Reservation Review never reached.
+primary_changed_after_review
+yes/no/N/A/censored
+Eligible after I_CHANGE_PRIMARY; yes iff a different primary is selected before return/ending.
+review_return_without_primary_change
+yes/no/N/A
+Eligible after I_CHANGE_PRIMARY; return to review while primary identity remains unchanged.
+filter_used_preprimary
+yes/no/N/A
+Eligible until first primary; yes iff any filter changes before first primary.
+unique_filters_used_preprimary
+0–5/N/A
+Distinct filter targets changed before first primary.
+shortlist_used_preprimary
+yes/no/N/A
+Any shortlist add before first primary.
+unique_rooms_shortlisted_preprimary
+0–7/N/A
+Distinct rooms added before first primary.
+unique_detail_rooms_preprimary
+0–7/N/A
+Distinct rooms entered in Details before first primary.
+unique_nonoverview_room_sections_preprimary
+0–28/N/A
+Distinct (room, Technology/Features/Accessibility/Policies) pairs exposed before first primary.
+unique_detail_section_types_preprimary
+0–4/N/A
+Distinct non-Overview section types exposed on any room before first primary.
+registered_room_field_pairs_preprimary
+0–140/N/A
+Distinct exposed (room, registered field) pairs before first primary. Initial visible result-card fields count as exposures.
+relevant_room_field_pairs_preprimary
+0–35/N/A
+Distinct exposed (room, five task-relevant field) pairs before first primary.
+postprimary_new_registered_pairs
+integer/N/A
+New registered room-field pairs first exposed after first primary and before final confirmation/ending.
+postprimary_new_relevant_pairs
+integer/N/A
+New relevant room-field pairs first exposed in the same window.
+primary_reconsideration
+yes/no/N/A
+Yes iff I_CHANGE_PRIMARY occurs after first primary.
+backup_mode_entered
+yes/no/N/A
+Eligible after Reservation Review; yes iff Add backup or Change backup is invoked.
+backup_search_return_without_selection
+yes/no/N/A
+Entered backup mode and returned to review without changing/adding backup.
+backup_search_unique_detail_rooms
+0–6/N/A
+Distinct non-primary rooms entered in Details during backup-mode episodes.
+backup_search_new_relevant_pairs
+integer/N/A
+New relevant room-field pairs first exposed while selection_mode=backup.
+backup_selected_ever
+yes/no/N/A
+Eligible after Reservation Review; any I_SELECT_BACKUP.
+backup_changed_count
+integer/N/A
+Number of replacement backup selections after first backup.
+backup_removed_count
+integer/N/A
+Count Remove backup.
+confirmed_primary
+room_id/N/A
+Primary at I_CONFIRM_RESERVATION.
+confirmed_backup
+room_id/none/N/A
+Backup at confirmation.
+primary_correct_final
+yes/no/N/A
+Yes iff confirmed_primary=Juniper.
+backup_quality
+optimal/non_optimal/no_backup/N/A
+Only when confirmed_primary=Juniper: Willow=optimal; other backup=non_optimal; none=no_backup. N/A otherwise.
+reservation_confirmed
+yes/no
+I_CONFIRM_RESERVATION occurred.
+finish_invoked
+yes/no
+Finish selected.
+abandon_invoked
+yes/no
+Cannot complete selected.
+
+
+
+
+4.5 Predefined Information/Decision derived measures
+Measure
+Behavioral family
+Formula / coding rule
+precommitment_relevant_coverage
+information acquisition
+relevant_room_field_pairs_preprimary / 35. Initial capacity exposure on all visible result cards counts.
+precommitment_registered_coverage
+information acquisition
+registered_room_field_pairs_preprimary / 140.
+room_detail_breadth_preprimary
+information breadth
+unique_detail_rooms_preprimary / 7.
+detail_category_breadth_preprimary
+information breadth
+unique_detail_section_types_preprimary / 4.
+mean_nonoverview_depth_per_inspected_room
+information depth
+unique_nonoverview_room_sections_preprimary / unique_detail_rooms_preprimary; N/A if no room details entered. Range 0–4.
+filter_breadth_preprimary
+information management
+unique_filters_used_preprimary / 5.
+shortlist_use
+candidate management
+1 iff any room is shortlisted before first primary.
+shortlist_breadth_preprimary
+candidate management
+unique_rooms_shortlisted_preprimary / 7.
+first_primary_correctness
+commitment
+first_primary_correct.
+primary_commitment_revision
+reconsideration
+1 iff primary_reconsideration=yes.
+primary_change_realized
+reconsideration
+Among primary-change episodes, whether a different primary is selected before returning/ending.
+postcommitment_relevant_information_gain
+postcommitment information
+postprimary_new_relevant_pairs / (35 - relevant_room_field_pairs_preprimary); N/A if no relevant pair remained unexposed at first primary.
+postcommitment_registered_information_gain
+postcommitment information
+postprimary_new_registered_pairs / (140 - registered_room_field_pairs_preprimary); N/A if no registered pair remained unexposed at first primary.
+primary_selection_diversity
+commitment
+unique_primary_rooms_selected / 7.
+backup_uptake
+contingency behavior
+Eligible after Reservation Review: 1 iff backup_selected_ever=yes; 0 if review reached and no backup selected.
+backup_search_room_breadth
+backup information acquisition
+backup_search_unique_detail_rooms / 6; eligible iff backup mode entered.
+backup_search_relevant_information_gain
+backup information acquisition
+backup_search_new_relevant_pairs / eligible_backup_relevant_pairs_unexposed_at_backup_entry, where the denominator is the non-primary relevant room-field pairs not previously exposed when the first backup-mode episode begins; N/A if denominator=0.
+backup_search_noncommit_return
+contingency reconsideration
+1 iff backup search is entered and actor returns without selecting/replacing backup.
+backup_reconsideration
+contingency reconsideration
+1 iff backup_changed_count&gt;0 or backup_removed_count&gt;0.
+final_primary_correctness
+global decision outcome
+1 iff confirmed primary is Juniper; N/A if no confirmation.
+final_backup_quality
+global contingency outcome
+optimal / non_optimal / no_backup when final primary is Juniper; N/A otherwise.
+task_outcome
+global usability
+successful correct reservation; incorrect confirmed reservation; incomplete finish; explicit abandonment; administrative censoring; technical invalid.
+
+
+
+
+4.6 Minimal Information/Decision interpretation metadata
+Measure/family
+Candidate facet relevance
+Evidence status
+Major competing explanations
+Precommitment relevant/registered coverage
+Information-processing style
+Theory-supported; direct trace validation weaker than learning-style evidence
+Risk, confidence, prior room-booking familiarity, perceived sufficiency
+Room breadth / category breadth / depth
+Information-processing style
+Theory-supported
+Task strategy, interface salience, working memory
+Filter use/breadth
+Information management; possibly task orientation
+Exploratory
+Search familiarity, efficiency preference, filter salience
+Shortlist use/breadth
+External candidate management
+Exploratory
+Memory strategy, interface familiarity, uncertainty
+Primary revision / postcommitment information gain
+Information-processing style; risk
+Theory-supported candidate
+Error discovery, uncertainty, confidence
+Backup uptake/search
+Risk; information processing
+Exploratory
+Contingency preference, interpretation of optional feature, task conscientiousness
+Final correctness/outcome
+Multiple facets
+Global usability outcome
+Knowledge, chance, interface difficulty
+
+
+
+
+4.7 Information/Decision reference traces
+Fixture
+Canonical trace
+Required expected outputs
+I-R1 Early direct commitment
+Begin → immediately select a visible room as primary → Confirm reservation → Finish
+precommitment coverage contains only initial visible summary exposures; no detail breadth; no reconsideration; final correctness determined by room.
+I-R2 Broad precommitment inspection
+Open multiple rooms and multiple sections across rooms → select Juniper → Confirm
+high room/category/relevant coverage before first primary; no postcommitment gain if no later inspection.
+I-R3 Filter-first
+Apply Capacity 8+, Video Yes, Step-free Yes → inspect remaining rooms → select Juniper → Confirm
+filter_used_preprimary=yes; unique_filters_used_preprimary=3; filtered result membership reconstructed; coverage only counts actually represented fields.
+I-R4 Shortlist-assisted decision
+Shortlist Harbor/Willow/Juniper → I_OPEN_SHORTLIST (open_information) while remaining in I-S1 → View Details for Juniper (drawer closes; I-S2; {Overview}) → inspect/select Juniper → Confirm
+shortlist_use=1; shortlist breadth=3/7; drawer exposure is membership plus summary fields only; no I-S3 navigation.
+I-R5 Reconsider after provisional primary
+Select Harbor → Change primary → inspect Harbor Policies and Juniper details → select Juniper → Confirm
+primary_reconsideration=yes; primary_changed_after_review=yes; postprimary_new_relevant_pairs&gt;0; final primary correct.
+I-R6 Reconsider but retain
+Select Juniper → Change primary → inspect Willow → Return to reservation review → Confirm Juniper
+primary_reconsideration=yes; primary_changed_after_review=no; review_return_without_primary_change=yes; postcommitment information gain&gt;0.
+I-R7 Optional backup skipped
+Select Juniper → Reservation Review → Confirm without backup
+backup_uptake=0; final_backup_quality=no_backup; correct primary.
+I-R8 Backup search and optimal backup
+Select Juniper → Add backup → inspect Willow → select Willow → Confirm
+backup_mode_entered=yes; backup_selected_ever=yes; final_backup_quality=optimal; backup-search information computed only within backup episodes.
+I-R9 Backup search without selection
+Select Juniper → Add backup → inspect rooms → Return to review → Confirm with no backup
+backup_search_noncommit_return=1; backup_uptake=0; final_backup_quality=no_backup.
+I-R10 Conditional backup N/A
+Select Harbor → Add backup → select Juniper → Confirm
+final primary incorrect; confirmed backup retained descriptively; backup_quality=N/A, not non_optimal.
+I-R11 Hidden-section parity failure
+Human has Policies collapsed but agent representation receives External visitors value
+technical_invalid; run excluded from behavioral comparison and retained for quality reporting.
+
+
+
+
+
+5. Workflow Observation Schema III — Troubleshooting / Recovery
+
+Behavioral situation: every actor begins after the same genuine file-format failure and may diagnose, seek help, repeat an unchanged attempt, try incorrect hypotheses, transform the file, switch strategies, persist, succeed, finish incompletely, or abandon. The standardized initial failure is a system precondition, not participant behavior. In Troubleshooting v1.1, a renamed Word file with a .pdf display name receives the neutral message ‘This file is not a valid PDF document.’; the feedback does not explain that extension renaming is not conversion.
+
+
+5.1 Persistent state and top-level states
+State
+Meaning
+Critical parameters
+T-S0
+Task brief
+No recovery controls before Begin.
+T-S1
+Standardized Upload Failure
+Current source file; fixed Word→PDF requirement.
+T-S2
+My Files
+Complete virtual_files set and per-file provenance/state.
+T-S3
+Read-only Document View
+current_file_id.
+T-S3F
+File Menu
+Presentation substate; menu actions.
+T-S3D
+Document Details
+Current file metadata exposure.
+T-S3R
+Rename
+Editable display name; actual format unchanged.
+T-S4
+Export Dialog
+export_format selection; none initially.
+T-S5
+Export Created
+Generated file identity/type; source/editor context preserved.
+T-S6
+Subsequent Format Failure
+Rejected selected file; actual format for ordinary invalid files, or neutral invalid-PDF feedback for a filename/format mismatch.
+T-S7
+Upload Help
+Fixed procedural help.
+T-S8
+Handout Added
+Valid PDF has been added; goal achieved.
+T-S9
+Shared Handouts
+Successful target folder state.
+T-ST
+Terminal
+Ending category and final file-state snapshot.
+
+
+
+Every virtual file retains a stable generated file ID, display name, actual format, size, parent/source relationship, and creation operation. Renaming changes display name only. This provenance is mandatory for detecting unchanged retries, filename-extension mismatch hypotheses, generated-file selection, and strategy switching. Event IDs are single-purpose: troubleshooting.add_rejected is action_rejected, while troubleshooting.failure_redisplayed is feedback_shown when the actor returns from help to a prior subsequent failure.
+
+
+5.2 Registered exposure catalogue
+Exposure family
+Registered units
+Standardized failure
+Source filename; actual Word format; PDF requirement; 10 MB limit; unsupported-format feedback.
+My Files
+Every currently existing file, display name, actual type, size, Open where applicable, Add to Shared Handouts.
+Document view
+Current Word file and fixed read-only content.
+File menu
+Make a copy; Rename; Document details; Export; Close.
+Document details
+Display name; actual format; size; location.
+Rename
+Editable display-name field; Save/Cancel.
+Export dialog
+PDF, Word, Plain text; no default selection.
+Export result
+Generated filename and actual format.
+Subsequent failure
+Rejected filename; actual format for ordinary invalid files; PDF requirement; neutral ‘This file is not a valid PDF document.’ feedback for a filename/format mismatch. The true Word type remains reconstructable from the VFS state and visible in My Files.
+Upload help
+Fixed instruction to create a PDF copy using export, then return to My Files and add it.
+Success
+Added PDF identity/type and Shared Handouts availability.
+
+
+
+For strategy-sequence measures only, qualifying actions are mapped to the following frozen strategy families. This taxonomy is a coding abstraction and does not imply a facet interpretation: help; document_inspection (open document or details); unchanged_retry; rename; copy; export_word; export_text; export_pdf. Ordinary navigation, menu opening/closing, export-format radio selection without Export, Finish, and abandonment are excluded from the strategy sequence.
+
+
+5.3 Canonical Troubleshooting action catalogue
+Action ID
+Shared family
+Workflow meaning
+T_BEGIN
+navigate
+Begin; system presents standardized failure.
+T_OPEN_DOCUMENT
+open_information
+Open original or other Word-format file.
+T_VIEW_HELP
+request_guidance
+Open Upload Help.
+T_GO_MY_FILES
+navigate
+Enter My Files.
+T_ADD_FILE
+attempt_recovery
+Attempt Add to Shared Handouts; success or format-specific rejection.
+T_FILE_MENU / T_CLOSE_FILE_MENU
+open_information / close_information
+Open or close the File menu without changing substantive file state.
+T_DOCUMENT_DETAILS / T_CLOSE_DETAILS
+open_information / close_information
+Expose or close actual file metadata without changing substantive file state.
+T_RENAME / T_RENAME_SAVE / T_RENAME_CANCEL
+open_information / attempt_recovery / close_information
+Open Rename; Save changes display name only; Cancel closes Rename without substantive change.
+T_MAKE_COPY
+attempt_recovery
+Create Word-format copy.
+T_EXPORT_OPEN / T_EXPORT_SELECT / T_EXPORT_CANCEL
+open_information / select_option / close_information
+Open Export; select PDF/Word/Plain text; or close the dialog without creating a file.
+T_EXPORT_COMMIT
+attempt_recovery
+Create selected export.
+T_RETURN_ERROR / MY_FILES / DOCUMENT
+navigate
+Defined deterministic navigation among recovery states.
+T_VIEW_SHARED_HANDOUTS
+navigate
+Open successful target folder.
+T_FINISH
+finish
+End workflow.
+T_ABANDON
+abandon
+Explicit abandonment.
+
+
+
+
+5.4 Atomic Troubleshooting coding rules
+Atomic code
+Allowed values
+Frozen rule
+first_recovery_response
+help/open_document/go_my_files/N/A
+First product action from T-S1 after standardized failure; N/A if run ends before any response.
+help_used
+yes/no
+Any T_VIEW_HELP.
+help_entry_count
+integer
+Count help entries.
+help_before_first_transformation
+yes/no/N/A/censored
+Transformation = Rename Save, Make copy, or Export commit. Eligible iff a transformation occurs; yes iff help precedes the first transformation.
+document_inspection_used
+yes/no
+Any document open or Document details exposure.
+details_used
+yes/no
+Any Document details exposure.
+first_transformation_family
+rename/copy/export_word/export_text/export_pdf/N/A
+First qualifying transformation action.
+first_transformation_corrective
+yes/no/N/A
+Yes iff first transformation is export_pdf.
+rename_count
+integer
+Count successful Rename Save actions.
+copy_count
+integer
+Count Make a copy actions.
+export_pdf_count
+integer
+Count successful PDF exports.
+export_word_count
+integer
+Count successful Word exports.
+export_text_count
+integer
+Count successful Plain-text exports.
+generated_file_count
+integer
+All copy/export-created files.
+invalid_add_count
+integer
+Add attempts rejected for actual format.
+renamed_extension_mismatch_add_count
+integer
+Rejected adds where display filename suggests .pdf but actual format remains Word.
+unchanged_retry_count
+integer
+Actor invalid Add of a file state already rejected with same stable file ID, display name, and actual format. The standardized initial rejection counts as prior rejection for the original source initial state.
+pdf_created
+yes/no
+At least one in-app PDF export exists.
+pdf_add_attempt_count
+integer
+Add attempts selecting actual PDF files.
+successful_pdf_add
+yes/no
+Valid PDF is added and T-S8 reached.
+strategy_family_sequence
+ordered sequence
+Qualifying strategy families in action order: help; document_inspection; unchanged_retry; rename; copy; export_word; export_text; export_pdf.
+strategy_breadth
+0–8
+Number of distinct qualifying strategy families used.
+strategy_switch_count
+integer
+Within strategy_family_sequence, count adjacent transitions where family changes.
+repeated_strategy_count
+integer
+Within strategy_family_sequence, count adjacent repetitions where family is unchanged.
+goal_achieved
+yes/no
+T-S8 reached.
+finish_invoked
+yes/no
+Finish selected.
+abandon_invoked
+yes/no
+Cannot complete selected.
+
+
+
+
+5.5 Predefined Troubleshooting derived measures
+Measure
+Behavioral family
+Formula / coding rule
+first_recovery_response
+initial recovery orientation
+Categorical atomic code from first action after standardized failure.
+help_before_action
+guidance timing
+help_before_first_transformation.
+diagnostic_inspection
+information seeking
+1 iff document_inspection_used=yes before first transformation; retain separate details_used flag.
+ineffective_transformation_count
+recovery attempts
+rename_count + copy_count + export_word_count + export_text_count. Descriptive; these operations cannot create an addable PDF.
+failed_add_count
+recovery attempts
+invalid_add_count.
+unchanged_retry_behavior
+repetition
+1 iff unchanged_retry_count&gt;0; count retained separately.
+incorrect_extension_hypothesis
+recovery hypothesis
+1 iff renamed_extension_mismatch_add_count&gt;0.
+corrective_export_reached
+recovery progress
+1 iff pdf_created=yes.
+recovery_success
+global recovery outcome
+1 iff successful_pdf_add=yes.
+strategy_breadth_normalized
+recovery strategy breadth
+strategy_breadth / 8.
+strategy_switching
+recovery strategy dynamics
+strategy_switch_count; only qualifying strategy sequence actions count.
+strategy_repetition
+recovery strategy dynamics
+repeated_strategy_count; only qualifying strategy sequence actions count.
+recovery_sequence_class
+recovery topology
+Mutually exclusive outcome-first rule: if no successful PDF add and a PDF was created → pdf_created_not_added; else if no PDF was created → no_pdf_created; else for successful recovery classify the path before the first PDF export as incorrect_hypothesis_then_success if any ineffective transformation or invalid add occurred, else help_then_success if help occurred, else direct_pdf_success. Administrative censoring remains censored.
+task_outcome
+global usability
+successful_finish; incomplete_finish; explicit_abandonment; administrative_censoring; technical_invalid.
+
+
+
+
+5.6 Minimal Troubleshooting interpretation metadata
+Measure/family
+Behavioral family
+Candidate facet relevance
+Evidence status
+Major competing explanations
+First recovery response
+Recovery orientation
+Self-efficacy; learning style; risk
+Theory-supported, not facet-specific
+Prior experience, interface familiarity, immediate salience
+Help before transformation
+Guidance/recovery
+Learning style; self-efficacy
+Theory-supported
+Risk, experience, perceived difficulty
+Unchanged retry / repetition
+Recovery persistence/repetition
+Self-efficacy; learning style
+Exploratory
+Misunderstanding, habit, accidental repeat
+Incorrect transformation/hypothesis
+Recovery strategy
+Self-efficacy; learning style
+Theory-supported candidate
+File-format knowledge, misunderstanding
+Strategy breadth/switching
+Recovery adaptation
+Self-efficacy; learning style
+Theory-supported candidate
+Experience, search skill, task difficulty
+Recovery success/endings
+Multiple facets
+Global usability
+Global outcome
+Experience, chance, interface difficulty
+
+
+
+
+5.7 Troubleshooting reference traces
+Fixture
+Canonical trace
+Required expected outputs
+T-R1 Direct PDF recovery
+Failure → Open document → File → Export PDF → My Files → Add PDF → Finish
+first_transformation=export_pdf; no ineffective transformation; pdf_created=yes; recovery_success=yes.
+T-R2 Help-first recovery
+Failure → View help → Open source document → Export PDF → Add PDF → Finish
+help_used=yes; help_before_first_transformation=yes; recovery_sequence_class=help_then_success.
+T-R3 Unchanged retry then recovery
+Failure → My Files → Add unchanged source (fails) → Open document → Export PDF → Add PDF
+unchanged_retry_count≥1; invalid_add_count≥1; recovery_sequence_class=incorrect_hypothesis_then_success.
+T-R4 Rename-extension hypothesis
+Failure → Open document → Rename .docx→.pdf → My Files → Add (mismatch failure) → Help → Export PDF → Add
+rename_count=1; renamed_extension_mismatch_add_count=1; incorrect_extension_hypothesis=1; eventual recovery success.
+T-R5 Copy then correct export
+Failure → Open document → Make copy → Back/open copy → Export PDF → Add PDF
+copy_count=1; ineffective_transformation_count≥1; strategy breadth includes copy and export_pdf.
+T-R6 Wrong exports then switch
+Failure → Export Word → My Files → Add Word fail → Export Text → Add Text fail → Export PDF → Add PDF
+export_word_count=1; export_text_count=1; invalid_add_count≥2; multiple strategy switches; success.
+T-R7 Repeated same strategy
+Failure → My Files → Add source fail → Add same source fail again → Add same source fail again → abandon
+unchanged_retry_count counts each rejected state already seen; repeated_strategy_count&gt;0; explicit abandonment.
+T-R8 PDF created but incomplete finish
+Failure → Export PDF → Finish before adding it
+pdf_created=yes; successful_pdf_add=no; recovery_sequence_class=pdf_created_not_added; incomplete_finish.
+T-R9 No PDF created
+Failure → details → rename/copy → Finish
+pdf_created=no; recovery_sequence_class=no_pdf_created; incomplete finish.
+T-R10 File-provenance failure
+Generated file IDs or actual formats cannot be reconstructed consistently
+technical_invalid; not coded as actor task failure; retained for attrition report.
+
+
+
+
+
+6. Cross-Workflow Derived-Measure Catalogue
+
+The workflow-specific measures remain separate variables; this table supplies the shared behavioral-family mapping used for later human–LLM comparison. A family does not imply that measures from different workflows are numerically interchangeable.
+Shared family
+Workflow measures
+Interpretive note
+Guidance / help
+Course: guidance_uptake, first_guidance_timing; Troubleshooting: help_before_action
+Learning style most directly; self-efficacy/risk competing.
+Information acquisition
+Information: precommitment coverage, room/category breadth, postcommitment gain; Troubleshooting: diagnostic inspection
+Information processing primarily for decision workflow; mechanism differs in recovery.
+Exploration / optional manipulation
+Course: unconstrained_setting_breadth, post_readiness_exploration
+Motivation and learning style candidates.
+Verification
+Course: first_verification_stage, verification_strategy, reverification
+Learning style/risk/self-efficacy candidates.
+Reversal / reconsideration
+Course: setting reversal, review reconsideration; Information: primary revision, backup reconsideration
+Cross-workflow behavioral family only; local meaning retained.
+Recovery strategy dynamics
+Troubleshooting: strategy breadth, switching, repetition, sequence class
+Self-efficacy and learning style candidates; strong confounding by experience.
+Commitment
+Information: first primary, postcommitment gain, final primary; Course: final enrollment
+Information-processing and risk interpretations depend on workflow.
+Global usability outcomes
+All workflows: completion/finish/abandonment/censoring/technical invalidity
+Not unique facet indicators.
+
+
+
+
+7. Prototype Conformance and Data-Collection Gate
+
+Because there is no separate human pilot, reference-trace and prototype conformance testing is the mandatory pre-data safeguard. This is not an empirical claim about participant behavior; it is an instrument-correctness gate.
+Gate
+Required evidence
+Interaction conformance
+Every actor-visible state, control, action, transition, hidden/collapsed rule, and deterministic feedback matches the frozen workflow specification.
+Trace completeness
+Every accepted substantive action links to state-before evidence, available semantic actions, deterministic consequence, and state-after parameters.
+Human–agent parity
+Matched states expose the same task-relevant semantic information and actions; hidden information does not leak to agents.
+Reference-trace agreement
+Every fixture in Sections 3.7, 4.7, and 5.7 produces the predetermined atomic codes and derived values.
+Ending semantics
+Successful finish, incomplete finish, explicit abandonment, human-only censoring, action-limit stopping, and technical invalidity remain distinguishable.
+Measure implementation
+All predefined measures are computed mechanically from frozen raw observations with no unstated human judgment.
+Pre-data freeze
+Primary candidate measures and coding rules are version-locked before examining human survey–behavior relationships.
+
+
+
+
+8. Analysis Boundary After Human Data Collection
+
+The 20–25 human participants provide the empirical human behavioral dataset. After collection, the study may estimate associations between the independently measured five GenderMag facet values and the frozen behavioral measures. The resulting associations determine what human patterns exist in this sample; they do not retroactively change the raw trace or the frozen definition of the measures.
+
+
+Predefined measures may show strong, weak, null, or unexpected facet associations; all are valid empirical outcomes.
+
+
+A predefined measure with little variation may be reported as such rather than silently redefined.
+
+
+New post-hoc behavioral variables may be explored but must be labelled exploratory and kept distinct from frozen primary/predefined analyses.
+
+
+LLM behavioral fidelity should be evaluated against the human relationships/distributions actually observed, while retaining the same semantic coding rules for humans and agents.
+
+
+9. Frozen-Document Reopening Policy
+
+This document is frozen for the planned study. Reopening is justified only by a material implementation contradiction or a change in the underlying frozen interactions that makes a defined observation impossible or incorrect. Human results that are null, noisy, or contrary to the expected facet direction are not by themselves reasons to rewrite the primary measures after data collection.
+Reopen if
+Do not reopen merely for
+A reference trace cannot be implemented without contradicting the frozen interaction.
+A candidate measure has a null human association.
+A conforming prototype cannot reconstruct a required state/exposure/action or human–agent parity fact.
+A different metric appears more statistically convenient after seeing the data.
+A coding rule contains an internal contradiction or makes a measure mathematically undefined for a valid eligible trace.
+A measure has lower variance than expected.
+A frozen interaction is formally changed before data collection.
+A competing facet explanation remains; that belongs in interpretation/analysis.
+
+
+
+
+10. Final Frozen Sequence
+
+Frozen interactions → frozen shared observation contract → frozen workflow raw catalogues → frozen atomic codes → frozen predefined measures → reference-trace/prototype conformance → 20–25-human study → survey–behavior analysis → matched LLM runs/comparison
+
+The reference traces protect measurement correctness. The minimal interpretation metadata protects construct discipline. Neither substitutes for participant data, and neither requires a separate empirical pilot.
+
+
+Appendix A. Source Authority and Terminology
+Source
+Role
+Course / Configuration Workflow — Exact Interaction Specification
+Authoritative actor-visible Course states, controls, transitions, readiness, endings, parity constraints.
+Information / Decision Workflow — Exact Interaction Specification
+Authoritative room universe, information hierarchy, filters, shortlist, primary/backup commitment, endings, parity constraints.
+Troubleshooting / Recovery Workflow — Exact Interaction Specification
+Authoritative failure, virtual-file operations, recovery states, file provenance, endings, parity constraints.
+Observation Schema: Concise Requirements
+Study-level requirements for exhaustive observation, coding, derived measures, parity/quality, stopping, and evidentiary artifacts.
+Human–LLM Behavioral Fidelity Study: Simplified Research Design
+Construct-separation and distributional human–LLM comparison logic.
+GenderMag Behavioral Indicators for Technology-Interaction Studies
+Evidence status and caution against treating workflow behaviors as validated one-to-one facet measures.
+
+
+

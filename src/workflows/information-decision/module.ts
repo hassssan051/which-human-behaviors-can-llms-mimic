@@ -6,7 +6,7 @@ import type {
   SystemEvent,
   WorkflowModule,
 } from "../core/types";
-import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
+import { INFORMATION_DERIVATION_VERSION, THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
 import { getInformationDecisionActions } from "./actions";
 import {
   ROOM_SECTION_FIELDS,
@@ -212,7 +212,7 @@ export const informationDecisionModule: WorkflowModule<
     title: "Information / Decision",
     workflowVersion: "information-decision-1.2.0",
     observationSchemaVersion: THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION,
-    derivationVersion: "information-derivation-1.0.0",
+    derivationVersion: INFORMATION_DERIVATION_VERSION,
     representationVersion: "information-view-1.2.0",
     rendererId: "information_decision",
     implementationStatus: "conformance_ready",

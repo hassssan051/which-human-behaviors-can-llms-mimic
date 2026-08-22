@@ -9,6 +9,7 @@ const before = (record: ObservationRecord) => record.stateBeforeParameters as un
 const after = (record: ObservationRecord) => record.stateAfterParameters as unknown as TroubleshootingRecoveryState;
 const evidence = (records: ObservationRecord[]) => records.map((record) => record.observationIndex);
 const technical = (trace: ObservationRecord[]) => trace.some((record) => record.qualityStatus === "technical_invalid");
+const missing = (trace: ObservationRecord[]) => trace.some((record) => record.qualityStatus === "missing_critical_evidence");
 const administrativelyCensored = (trace: ObservationRecord[]) => ["administrative_action_limit", "human_time_limit"].includes(trace.at(-1)?.endingStatus ?? "");
 
 function code(id: string, value: JsonValue, indexes: number[] = [], status: MeasureValueStatus = "valid"): AtomicCode {
@@ -162,6 +163,9 @@ export function deriveTroubleshootingRecoveryAtomicCodes(trace: ObservationRecor
   if (technical(trace)) {
     return atomics.map((item) => ["finish_invoked", "abandon_invoked"].includes(item.id) ? item : { ...item, value: null, status: "technical_invalid" });
   }
+  if (missing(trace)) {
+    return atomics.map((item) => ({ ...item, value: null, status: "missing" }));
+  }
   return atomics;
 }
 
@@ -240,5 +244,6 @@ export function deriveTroubleshootingRecoveryMeasures(trace: ObservationRecord[]
   ];
 
   if (technical(trace)) return measures.map((measure) => measure.id === "task_outcome" || measure.id === "recovery_sequence_class" ? measure : unavailableMeasure(measure.id, "technical_invalid", trace.filter((record) => record.qualityStatus === "technical_invalid").map((record) => record.observationIndex)));
+  if (missing(trace)) return measures.map((measure) => unavailableMeasure(measure.id, "missing", trace.filter((record) => record.qualityStatus === "missing_critical_evidence").map((record) => record.observationIndex)));
   return measures;
 }

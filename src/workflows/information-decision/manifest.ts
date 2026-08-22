@@ -2,6 +2,7 @@ import type { MeasureDefinition, MeasureManifest, ObservationManifest } from "..
 import { CORE_SYSTEM_EVENT_IDS } from "../core/observation";
 import { INFORMATION_DECISION_ACTION_IDS } from "./actions";
 import { INFORMATION_INFORMATION_IDS } from "./content";
+import { domainForMeasure } from "../../lib/study/derived-measure-domain-contract";
 
 export const INFORMATION_SYSTEM_EVENT_IDS = [
   "information.begin",
@@ -45,7 +46,7 @@ const meta = {
   backup: { behavioralFamily: "contingency behavior", candidateFacetRelevance: ["risk", "information_processing"], evidenceStatus: "exploratory", majorCompetingExplanations: ["contingency_preference", "optional_feature_interpretation", "task_conscientiousness"] },
   outcome: { behavioralFamily: "global decision outcome", candidateFacetRelevance: ["multiple_facets"], evidenceStatus: "global_usability_outcome", majorCompetingExplanations: ["knowledge", "chance", "interface_difficulty"] },
 };
-const def = (id: string, valueType: string, description: string, interpretation: MeasureDefinition["interpretation"]): MeasureDefinition => ({ id, valueType, description, interpretation });
+const def = (id: string, valueType: string, description: string, interpretation: MeasureDefinition["interpretation"]): MeasureDefinition => ({ id, valueType, valueDomain: domainForMeasure(id, valueType, "information"), description, interpretation });
 
 export const informationDecisionMeasureManifest: MeasureManifest = {
   definitions: [

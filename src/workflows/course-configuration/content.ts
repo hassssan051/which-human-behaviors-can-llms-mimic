@@ -1,4 +1,5 @@
 import { THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION } from "../core/versions";
+export { COURSE_DERIVATION_VERSION } from "../core/versions";
 import type { CheckFeedback, CourseConfigurationState } from "./state";
 
 export const COURSE_TASK_BRIEF = "Prepare for and enroll in Project Boards Basics on Thursday at 14:00. Use the course site to make sure your Practice Board is ready for the workshop, then enroll. This is a simulation; no real enrollment will occur. When you are satisfied that the task is complete, use Finish workflow.";
@@ -47,7 +48,6 @@ export const COURSE_TOUR_STEPS = [
 export const COURSE_WORKFLOW_VERSION = "course-configuration-1.1.0";
 export const COURSE_OBSERVATION_SCHEMA_VERSION =
   THREE_WORKFLOW_OBSERVATION_SCHEMA_VERSION;
-export const COURSE_DERIVATION_VERSION = "course-derivation-1.1.0";
 export const COURSE_REPRESENTATION_VERSION = "course-view-1.1.0";
 
 export const COURSE_TOUR_HIGHLIGHT_TARGETS = [
