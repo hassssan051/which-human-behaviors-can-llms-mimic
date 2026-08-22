@@ -76,7 +76,7 @@ function informationAvailableInformationIds(
   const ids = new Set(
     createInformationDecisionPresentation(state, context).exposedInformationIds,
   );
-  const actions = getInformationDecisionActions(state, context).filter(
+  const actions = getInformationDecisionActions(state).filter(
     (action) => action.existsInState && action.exposed && action.enabled,
   );
   const actionIds = new Set(actions.map((action) => action.id));

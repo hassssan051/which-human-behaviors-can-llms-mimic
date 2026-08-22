@@ -343,7 +343,7 @@ export function createInformationDecisionPresentation(
     conditionVariant: context.conditionVariant,
     displayOrder,
     exposedInformationIds,
-    actions: getInformationDecisionActions(state, context),
+    actions: getInformationDecisionActions(state),
     viewModel: viewModel(state) as unknown as JsonValue,
   };
 }

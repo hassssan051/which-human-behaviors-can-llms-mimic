@@ -22,11 +22,21 @@ describe("balanced three-workflow assignment", () => {
     }
   });
 
-  it("allocates the least-used order and room variant with deterministic tie breaking", () => {
-    const orderCounts = new Map(WORKFLOW_ORDER_IDS.map((id) => [id, id === "O4" ? 0 : 2]));
-    expect(allocateWorkflowOrder(orderCounts, () => 0.9)).toBe("O4");
-    const roomCounts = new Map(ROOM_ORDER_VARIANTS.map((id) => [id, id === "R6" ? 1 : 4]));
-    expect(allocateRoomOrder(roomCounts, () => 0)).toBe("R6");
+  it("only minimum-count variants are eligible and tied minimums are randomly selected", () => {
+    // 1. Setup counts where O4 and O6 are tied for least (count 0), others have count 2.
+    const orderCounts = new Map(WORKFLOW_ORDER_IDS.map((id) => [id, (id === "O4" || id === "O6") ? 0 : 2]));
+    
+    // If random is 0, it picks the first tied item (O4)
+    expect(allocateWorkflowOrder(orderCounts, () => 0)).toBe("O4");
+    
+    // If random is 0.99, it picks the last tied item (O6)
+    expect(allocateWorkflowOrder(orderCounts, () => 0.99)).toBe("O6");
+
+    // 2. Setup counts where R1 and R7 are tied for least (count 1), others have count 4.
+    const roomCounts = new Map(ROOM_ORDER_VARIANTS.map((id) => [id, (id === "R1" || id === "R7") ? 1 : 4]));
+    
+    expect(allocateRoomOrder(roomCounts, () => 0)).toBe("R1");
+    expect(allocateRoomOrder(roomCounts, () => 0.99)).toBe("R7");
   });
 
   it("makes issued assignment fields immutable", () => {

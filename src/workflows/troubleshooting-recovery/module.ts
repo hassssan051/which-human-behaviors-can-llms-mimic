@@ -29,7 +29,7 @@ const event = (id: string, family: SystemEvent["family"], payload: JsonValue = {
 
 function troubleshootingAvailableInformationIds(state: TroubleshootingRecoveryState, context: RunContext): string[] {
   const ids = new Set(createTroubleshootingRecoveryPresentation(state, context).exposedInformationIds);
-  const actions = getTroubleshootingRecoveryActions(state, context).filter((action) => action.existsInState && action.exposed && action.enabled);
+  const actions = getTroubleshootingRecoveryActions(state).filter((action) => action.existsInState && action.exposed && action.enabled);
   const actionIds = new Set(actions.map((action) => action.id));
   if (actionIds.has("T_BEGIN")) ids.add("troubleshooting.failure.initial");
   if (actionIds.has("T_OPEN_DOCUMENT") || actionIds.has("T_BACK_DOCUMENT")) ids.add("troubleshooting.document.content");

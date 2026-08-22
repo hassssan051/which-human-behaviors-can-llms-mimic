@@ -264,10 +264,6 @@ p {
   opacity: 0.5;
   cursor: not-allowed;
 }
-
-.preview-layout {
-  min-height: calc(100vh - 68px);
-}
 .participant-layout {
   min-height: calc(100vh - 68px);
 }
@@ -279,20 +275,8 @@ p {
   background: #eef2f8;
   border-bottom: 1px solid var(--border);
 }
-.preview-main {
-  min-width: 0;
-}
-.preview-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: end;
-  padding: 14px 28px;
-  border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.9);
-}
+
 .field {
-  display: grid;
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
@@ -396,45 +380,7 @@ p {
   text-align: center;
   padding: 40px;
 }
-.debug {
-  border-left: 1px solid #263248;
-  background: #111827;
-  color: #d7deea;
-  padding: 20px;
-  overflow: auto;
-  max-height: calc(100vh - 68px);
-  position: sticky;
-  top: 0;
-}
-.debug h2 {
-  color: white;
-  font-size: 17px;
-  margin-bottom: 16px;
-}
-.debug section {
-  border-top: 1px solid #2c384d;
-  padding: 14px 0;
-}
-.debug h3 {
-  color: #9db4ff;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 9px;
-}
-.debug pre {
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 11px;
-  line-height: 1.45;
-  margin: 0;
-}
-.debug-list {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 11px;
-  line-height: 1.6;
-}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -547,14 +493,6 @@ p {
   letter-spacing: 0.06em;
 }
 @media (max-width: 1000px) {
-  .preview-layout {
-    grid-template-columns: 1fr;
-  }
-  .debug {
-    position: static;
-    max-height: none;
-    border-left: 0;
-  }
   .grid.three {
     grid-template-columns: 1fr;
   }

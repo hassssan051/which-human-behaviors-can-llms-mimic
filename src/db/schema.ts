@@ -156,7 +156,6 @@ export const workflowObservations = pgTable("workflow_observations", {
   serverTimestamp: timestamp("server_timestamp", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   primaryKey({ columns: [table.runId, table.observationIndex] }),
-  uniqueIndex("observation_representation_evidence_unique").on(table.representationEvidenceId),
 ]);
 
 export const idempotentWorkflowActions = pgTable("idempotent_workflow_actions", {

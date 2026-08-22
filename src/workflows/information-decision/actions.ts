@@ -137,7 +137,6 @@ function shortlistDrawerActions(
 
 export function getInformationDecisionActions(
   state: InformationDecisionState,
-  _context?: RunContext,
 ): ActionDescriptor[] {
   if (state.stateId === "I-S0")
     return [d({ id: "I_BEGIN", family: "navigate", label: "Begin" })];

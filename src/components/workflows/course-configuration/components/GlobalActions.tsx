@@ -1,6 +1,6 @@
 "use client";
 
-import type { WorkflowComponentProps } from "../types";
+import type { WorkflowComponentProps, CourseModel } from "../types";
 import { ActionButton } from "./ActionButton";
 
 export function GlobalActions({
@@ -8,7 +8,7 @@ export function GlobalActions({
   onAction,
   disabled,
 }: WorkflowComponentProps) {
-  const model = presentation.viewModel as any;
+  const model = presentation.viewModel as CourseModel;
   const isTerminalScreen = model.screen === "confirmed";
 
   return (

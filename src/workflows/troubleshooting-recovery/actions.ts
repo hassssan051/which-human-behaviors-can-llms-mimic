@@ -36,7 +36,7 @@ const globals = (state: TroubleshootingRecoveryState): ActionDescriptor[] => {
   return [];
 };
 
-export function getTroubleshootingRecoveryActions(state: TroubleshootingRecoveryState, _context?: RunContext): ActionDescriptor[] {
+export function getTroubleshootingRecoveryActions(state: TroubleshootingRecoveryState): ActionDescriptor[] {
   switch (state.stateId) {
     case "T-S0": return [d({ id: "T_BEGIN", family: "navigate", label: "Begin" })];
     case "T-S1": return [

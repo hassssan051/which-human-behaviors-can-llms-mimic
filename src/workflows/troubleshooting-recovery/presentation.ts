@@ -284,7 +284,7 @@ export function createTroubleshootingRecoveryPresentation(
         ? ["Make a copy", "Rename", "Document details", "Export", "Close menu"]
         : [],
     exposedInformationIds: exposed,
-    actions: getTroubleshootingRecoveryActions(state, context),
+    actions: getTroubleshootingRecoveryActions(state),
     viewModel: model(state) as unknown as JsonValue,
   };
 }
