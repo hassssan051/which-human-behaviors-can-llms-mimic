@@ -114,8 +114,7 @@ async function invalidateForSessionInterruption(
     technicalReason: "session_interruption",
     endedAt: new Date(),
   }).where(eq(workflowRuns.id, run.id));
-  const next = await advanceParticipantAfterRun(tx, run.participantId, run.assignmentId);
-  return { invalidated: true as const, reason: "session_interruption", next };
+  return { invalidated: true as const, reason: "session_interruption" };
 }
 
 async function advanceParticipantAfterRun(
@@ -223,9 +222,6 @@ export async function acceptPresentationReceipt(participantId: string, workflowI
     const [stored] = await tx.select().from(workflowPresentations).where(eq(workflowPresentations.id, parsed.presentationId)).limit(1);
     if (!stored || stored.runId !== run.id || run.currentPresentationId !== parsed.presentationId) throw new Error("Stale presentation receipt");
     if (run.tabNonceHash !== nonceHash(parsed.tabNonce)) return invalidateForSessionInterruption(tx, run, stored.presentation);
-    if (parsed.viewport.width < 1280 || parsed.viewport.height < 800) {
-      return invalidateTechnical(tx, run, stored.presentation, "viewport_below_minimum");
-    }
     const errors = validatePresentationReceipt(stored.presentation, {
       presentationId: parsed.presentationId,
       renderedSemanticInformationIds: parsed.renderedSemanticInformationIds,
@@ -323,8 +319,7 @@ async function invalidateTechnical(
     technicalReason: reason,
     endedAt: new Date(),
   }).where(eq(workflowRuns.id, run.id));
-  const next = await advanceParticipantAfterRun(tx, run.participantId, run.assignmentId);
-  return { invalidated: true as const, reason, next };
+  return { invalidated: true as const, reason };
 }
 
 export async function acceptWorkflowAction(participantId: string, workflowId: string, input: unknown) {

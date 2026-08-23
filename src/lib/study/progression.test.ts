@@ -38,7 +38,7 @@ describe("post-workflow progression", () => {
   });
 
   it("removes survey-only persistence and cohort requirements in the forward migration", () => {
-    const migration = readFileSync("supabase/migrations/0006_remove_in_app_gendermag_survey.sql", "utf8");
+    const migration = readFileSync("supabase/migrations/0007_remove_in_app_gendermag_survey.sql", "utf8");
     for (const statement of [
       "drop table if exists public.cohort_classifications",
       "drop table if exists public.facet_scores",

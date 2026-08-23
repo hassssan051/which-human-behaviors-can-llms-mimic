@@ -16,6 +16,7 @@ const PARTICIPANTS = {
   O4: randomUUID(),
   O5: randomUUID(),
   O6: randomUUID(),
+  SMALL_VIEWPORT: randomUUID(),
 };
 
 const PERMUTATIONS = {
@@ -60,7 +61,7 @@ describe("shared orchestration integration", () => {
         currentWorkflowOrdinal: 1,
       });
 
-      const sequenceId = key === "MAIN" ? "O1" : key;
+      const sequenceId = key === "MAIN" || key === "SMALL_VIEWPORT" ? "O1" : key;
       const sequence = PERMUTATIONS[sequenceId as keyof typeof PERMUTATIONS];
       for (let i = 0; i < sequence.length; i++) {
         const workflowId = sequence[i];
@@ -258,6 +259,43 @@ describe("shared orchestration integration", () => {
     const [participantAfterWorkflows] = await db.select({ stage: participants.currentStage }).from(participants).where(eq(participants.id, pId));
     expect(participantAfterWorkflows.stage).toBe("familiarity");
   }, 60000);
+
+  it("accepts a small viewport and never auto-advances after an automatic receipt failure", async () => {
+    const participantId = PARTICIPANTS.SMALL_VIEWPORT;
+    const nonce = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
+    const started = await startWorkflow(participantId, "course_configuration", { tabNonce: nonce }) as any;
+    const receipt = await acceptPresentationReceipt(participantId, "course_configuration", {
+      runId: started.runId,
+      presentationId: started.presentation.id,
+      renderedSemanticInformationIds: started.presentation.exposedInformationIds,
+      renderedSemanticActionIds: started.presentation.actions.filter((action: any) => action.existsInState && action.exposed && action.enabled).map((action: any) => action.id),
+      viewport: { width: 1279, height: 800 },
+      clientMonotonicTimestamp: 50,
+      tabNonce: nonce,
+    }) as any;
+
+    expect(receipt).toMatchObject({ accepted: true });
+    expect(receipt.invalidated).toBeUndefined();
+    expect(receipt.next).toBeUndefined();
+    const [participant] = await db.select({ stage: participants.currentStage, ordinal: participants.currentWorkflowOrdinal })
+      .from(participants).where(eq(participants.id, participantId));
+    expect(participant).toEqual({ stage: "workflow", ordinal: 1 });
+
+    const invalidated = await acceptPresentationReceipt(participantId, "course_configuration", {
+      runId: started.runId,
+      presentationId: started.presentation.id,
+      renderedSemanticInformationIds: ["not-the-rendered-information"],
+      renderedSemanticActionIds: ["not-the-rendered-action"],
+      viewport: { width: 640, height: 480 },
+      clientMonotonicTimestamp: 60,
+      tabNonce: nonce,
+    }) as any;
+    expect(invalidated).toMatchObject({ invalidated: true, reason: "presentation_receipt_mismatch" });
+    expect(invalidated.next).toBeUndefined();
+    const [participantAfterInvalidation] = await db.select({ stage: participants.currentStage, ordinal: participants.currentWorkflowOrdinal })
+      .from(participants).where(eq(participants.id, participantId));
+    expect(participantAfterInvalidation).toEqual({ stage: "workflow", ordinal: 1 });
+  });
 
   it("all six O1-O6 permutations advance through the three workflows in the correct order", async () => {
     await Promise.all(Object.entries(PERMUTATIONS).map(async ([sequenceId, expectedOrder]) => {
