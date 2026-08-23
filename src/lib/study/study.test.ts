@@ -9,7 +9,6 @@ import {
 } from "./assignment";
 import { assertActiveWorkflowUniverse, assertExportScope } from "./export";
 import { assertRunAcceptsAction, resolveIdempotentReplay, sessionInterruptionDisposition, withdrawalDisposition } from "./execution-policy";
-import { classifyAgainstMedian, facetSums, median, scoreSurveyItems, SURVEY_IMPORT_HEADERS, surveyResponseSchema, validateSurveyImportCsv, VALIDATED_FACET_SCORING_MAP } from "./survey";
 import { ROOM_ORDER_VARIANTS } from "@/workflows/information-decision/state";
 
 describe("balanced three-workflow assignment", () => {
@@ -75,26 +74,5 @@ describe("execution and export policy", () => {
     expect(() => assertExportScope("test", "test")).not.toThrow();
     expect(() => assertActiveWorkflowUniverse(["C03"])).toThrow(/Obsolete/);
     expect(() => assertActiveWorkflowUniverse(["course_configuration"])).not.toThrow();
-  });
-});
-
-describe("GenderMag survey utilities", () => {
-  it("validates 20 responses, reverse scores fixed items, and preserves five independent sums", () => {
-    const raw = Array(20).fill(1);
-    expect(surveyResponseSchema.parse(raw)).toHaveLength(20);
-    const scored = scoreSurveyItems(raw);
-    expect(scored[7]).toBe(9);
-    expect(scored[14]).toBe(9);
-    expect(scored[19]).toBe(1);
-    expect(facetSums(raw, VALIDATED_FACET_SCORING_MAP)).toEqual({ selfEfficacy: 16, motivations: 3, learning: 3, informationProcessing: 27, technologyRisk: 19 });
-  });
-
-  it("keeps exact median separate and validates external CSV atomically", () => {
-    expect(median([1, 2, 3, 4])).toBe(2.5);
-    expect(classifyAgainstMedian(2.5, 2.5)).toBe("at_median");
-    const valid = `${SURVEY_IMPORT_HEADERS.join(",")}\nP-001,${Array(20).fill(5).join(",")}`;
-    expect(validateSurveyImportCsv(valid)).toMatchObject({ errors: [], rows: [{ participantReference: "P-001" }] });
-    const invalid = `${SURVEY_IMPORT_HEADERS.join(",")}\nP-001,${[...Array(19).fill(5), 10].join(",")}`;
-    expect(validateSurveyImportCsv(invalid).rows).toHaveLength(0);
   });
 });

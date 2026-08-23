@@ -4,6 +4,7 @@ import { database } from "@/db/client";
 import { participants, workflowAssignments } from "@/db/schema";
 import { participantSession } from "@/lib/study/session";
 import { StudyEntry } from "@/components/study/StudyEntry";
+import { normalizeParticipantStage } from "@/lib/study/progression";
 
 export default async function StudyEntryPage() {
   const session = await participantSession();
@@ -16,16 +17,16 @@ export default async function StudyEntryPage() {
     }).from(participants).where(eq(participants.id, session.participantId)).limit(1);
 
     if (record) {
+      const stage = normalizeParticipantStage(record.currentStage);
       let next = "/study/consent";
-      if (record.currentStage === "practice") next = "/study/practice";
-      if (record.currentStage === "workflow") {
+      if (stage === "practice") next = "/study/practice";
+      if (stage === "workflow") {
         const [assignment] = await db.select({ workflowId: workflowAssignments.workflowId }).from(workflowAssignments)
           .where(and(eq(workflowAssignments.participantId, session.participantId), eq(workflowAssignments.ordinal, record.currentWorkflowOrdinal))).limit(1);
         if (assignment) next = `/study/workflow/${assignment.workflowId}`;
       }
-      if (record.currentStage === "survey") next = "/study/survey";
-      if (record.currentStage === "familiarity") next = "/study/familiarity";
-      if (record.currentStage === "complete") next = "/study/completion";
+      if (stage === "familiarity") next = "/study/familiarity";
+      if (stage === "complete") next = "/study/completion";
       
       redirect(next);
     }

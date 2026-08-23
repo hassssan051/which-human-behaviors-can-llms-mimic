@@ -21,10 +21,10 @@ The participant sequence is:
 ```text
 browser gate → study code → consent → neutral practice
 → workflow 1 → workflow 2 → workflow 3
-→ GenderMag Facet Survey → familiarity inventory → completion
+→ familiarity inventory → completion
 ```
 
-The survey implementation preserves 20 raw 1–9 responses, the published reverse scoring already encoded in the application, and five independent facet sums. Survey values and familiarity responses never alter workflow behavior.
+GenderMag is administered externally through Google Forms using the existing participant/study identifier as the join key. The application does not collect, display, score, or store GenderMag responses; familiarity responses never alter workflow behavior.
 
 ## Architecture
 

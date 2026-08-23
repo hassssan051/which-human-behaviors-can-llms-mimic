@@ -41,7 +41,6 @@ describe("shared orchestration integration", () => {
       name: "test-cohort",
       phase: "test", // TEST COHORT SAFETY
       status: "active",
-      surveyMode: "native",
       workflowVersions: {
         course_configuration: v1,
         information_decision: v2,
@@ -254,10 +253,10 @@ describe("shared orchestration integration", () => {
     }) as any;
     expect(trEnd.ended).toBe(true);
     
-    // e. final workflow -> survey/familiarity according to current cohort configuration
-    expect(trEnd.next).toBe("/study/survey"); // surveyMode is native
-
-    // We stop at the survey stage, as survey/familiarity progression belongs to its own API test harness.
+    // e. final workflow advances directly to familiarity.
+    expect(trEnd.next).toBe("/study/familiarity");
+    const [participantAfterWorkflows] = await db.select({ stage: participants.currentStage }).from(participants).where(eq(participants.id, pId));
+    expect(participantAfterWorkflows.stage).toBe("familiarity");
   }, 60000);
 
   it("all six O1-O6 permutations advance through the three workflows in the correct order", async () => {
@@ -289,7 +288,7 @@ describe("shared orchestration integration", () => {
         if (i < 2) {
           expect(endRes.next).toBe(`/study/workflow/${expectedOrder[i + 1]}`);
         } else {
-          expect(endRes.next).toBe("/study/survey");
+          expect(endRes.next).toBe("/study/familiarity");
         }
       }
       

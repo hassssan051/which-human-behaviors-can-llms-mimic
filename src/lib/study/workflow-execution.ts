@@ -33,6 +33,7 @@ import type {
 } from "@/workflows/core/types";
 import { presentationReceiptSchema, semanticActionSchema, startWorkflowSchema } from "./schemas";
 import { assertRunAcceptsAction, resolveIdempotentReplay } from "./execution-policy";
+import { finalWorkflowProgression } from "./progression";
 
 type StudyTransaction = Parameters<Parameters<ReturnType<typeof database>["transaction"]>[0]>[0];
 
@@ -138,12 +139,9 @@ async function advanceParticipantAfterRun(
     }).where(eq(participants.id, participantId));
     return `/study/workflow/${nextAssignment.workflowId}`;
   }
-  const [participantCohort] = await tx.select({ surveyMode: cohorts.surveyMode }).from(participants)
-    .innerJoin(cohorts, eq(participants.cohortId, cohorts.id))
-    .where(eq(participants.id, participantId)).limit(1);
-  const nextStage = participantCohort?.surveyMode === "native" ? "survey" : "familiarity";
-  await tx.update(participants).set({ currentStage: nextStage }).where(eq(participants.id, participantId));
-  return nextStage === "survey" ? "/study/survey" : "/study/familiarity";
+  const progression = finalWorkflowProgression();
+  await tx.update(participants).set({ currentStage: progression.stage }).where(eq(participants.id, participantId));
+  return progression.href;
 }
 
 export async function startWorkflow(participantId: string, workflowId: string, input: unknown) {

@@ -26,7 +26,6 @@ describe("raw observation integrity", () => {
       name: "raw-observation-cohort",
       phase: "test",
       status: "active",
-      surveyMode: "native",
       workflowVersions: {
         course_configuration: v1,
         information_decision: v2,

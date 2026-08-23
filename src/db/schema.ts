@@ -16,7 +16,6 @@ import type { JsonValue, ObservationRecord, Presentation, WorkflowId } from "@/w
 
 export const phaseEnum = pgEnum("study_phase_v2", ["test", "study"]);
 export const cohortStatusEnum = pgEnum("cohort_status", ["draft", "active", "locked"]);
-export const surveyModeEnum = pgEnum("survey_mode", ["native", "external"]);
 export const runDispositionEnum = pgEnum("run_disposition_v2", ["active", "valid_ended", "technical_invalid", "withdrawn"]);
 export const endingStatusEnum = pgEnum("ending_status", [
   "successful_finish",
@@ -50,7 +49,6 @@ export const cohorts = pgTable("cohorts", {
   name: text("name").notNull(),
   phase: phaseEnum("phase_v2").notNull(),
   status: cohortStatusEnum("status").notNull().default("draft"),
-  surveyMode: surveyModeEnum("survey_mode").notNull(),
   consentContentId: uuid("consent_content_id").references(() => contentVersions.id),
   workflowVersions: jsonb("workflow_versions").$type<Record<WorkflowId, string>>().notNull(),
   activatedAt: timestamp("activated_at", { withTimezone: true }),
@@ -187,36 +185,11 @@ export const derivedMeasures = pgTable("derived_measures", {
   evidenceObservationIndexes: jsonb("evidence_observation_indexes").$type<number[]>().notNull(),
 }, (table) => [uniqueIndex("measure_run_id_version_unique").on(table.runId, table.measureId, table.derivationVersion)]);
 
-export const surveyResponses = pgTable("survey_responses", {
-  participantId: uuid("participant_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
-  itemOrdinal: integer("item_ordinal").notNull(),
-  rawResponse: integer("raw_response").notNull(),
-  scoredResponse: integer("scored_response").notNull(),
-  sourceMode: surveyModeEnum("source_mode").notNull(),
-  importId: uuid("import_id"),
-}, (table) => [primaryKey({ columns: [table.participantId, table.itemOrdinal] })]);
-
-export const facetScores = pgTable("facet_scores", {
-  participantId: uuid("participant_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
-  facetId: text("facet_id").notNull(),
-  sum: integer("sum").notNull(),
-  scoringVersion: text("scoring_version").notNull(),
-}, (table) => [primaryKey({ columns: [table.participantId, table.facetId] })]);
-
 export const familiarityResponses = pgTable("familiarity_responses", {
   participantId: uuid("participant_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
   itemId: text("item_id").notNull(),
   response: jsonb("response").$type<JsonValue>().notNull(),
 }, (table) => [primaryKey({ columns: [table.participantId, table.itemId] })]);
-
-export const cohortClassifications = pgTable("cohort_classifications", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  cohortId: uuid("cohort_id").notNull().references(() => cohorts.id),
-  revision: integer("revision").notNull(),
-  medians: jsonb("medians").$type<JsonValue>().notNull(),
-  classifications: jsonb("classifications").$type<JsonValue>().notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [uniqueIndex("cohort_classification_revision_unique").on(table.cohortId, table.revision)]);
 
 export const transferRecords = pgTable("transfer_records", {
   id: uuid("id").primaryKey().defaultRandom(),
