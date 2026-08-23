@@ -34,10 +34,10 @@ export const semanticActionFamilySchema = z.enum(SEMANTIC_ACTION_FAMILIES);
 export const participantCodeSchema = z.object({
   code: z.string().trim().min(8).max(80),
   browser: z.object({
-    family: z.enum(["Chrome", "Edge"]),
+    family: z.string(),
     version: z.string().min(1).max(40),
-    viewportWidth: z.number().int().min(1280),
-    viewportHeight: z.number().int().min(800),
+    viewportWidth: z.number().int().min(1),
+    viewportHeight: z.number().int().min(1),
     devicePixelRatio: z.number().positive().max(10),
   }),
 });

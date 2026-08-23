@@ -16,8 +16,7 @@ export function StudyEntry() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const supported = /Chrome|Edg\//.test(navigator.userAgent) && window.innerWidth >= 1280 && window.innerHeight >= 800;
-    queueMicrotask(() => setEligible(supported));
+    queueMicrotask(() => setEligible(true));
   }, []);
 
   async function submit(event: React.FormEvent) {
@@ -29,7 +28,7 @@ export function StudyEntry() {
       const response = await fetch("/api/participant/enter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
         code,
         browser: {
-          family: edge ? "Edge" : "Chrome",
+          family: edge ? "Edge" : chrome ? "Chrome" : "Other",
           version: edge?.[1] ?? chrome?.[1] ?? "unknown",
           viewportWidth: window.innerWidth,
           viewportHeight: window.innerHeight,
