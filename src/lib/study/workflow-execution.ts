@@ -31,9 +31,36 @@ import type {
   WorkflowId,
   WorkflowState,
 } from "@/workflows/core/types";
-import { presentationReceiptSchema, semanticActionSchema, startWorkflowSchema } from "./schemas";
+import { presentationReceiptSchema, semanticActionSchema, startWorkflowSchema, workflowSyncSchema } from "./schemas";
 import { assertRunAcceptsAction, resolveIdempotentReplay } from "./execution-policy";
 import { finalWorkflowProgression } from "./progression";
+import {
+  assertClientReplayMatches,
+  assertNextWorkflowIndex,
+  executeLocalWorkflowAction,
+  LOCAL_FIRST_EXECUTION_PROTOCOL,
+  workflowJsonEqual,
+} from "./client-workflow-engine";
+
+export class WorkflowSyncIntegrityError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WorkflowSyncIntegrityError";
+  }
+}
+
+function integrityError(message: string): never {
+  throw new WorkflowSyncIntegrityError(message);
+}
+
+function verifyClientClaim<T>(operation: () => T): T {
+  try {
+    return operation();
+  } catch (error) {
+    if (error instanceof WorkflowSyncIntegrityError) throw error;
+    throw new WorkflowSyncIntegrityError(error instanceof Error ? error.message : "Workflow synchronization integrity check failed");
+  }
+}
 
 type StudyTransaction = Parameters<Parameters<ReturnType<typeof database>["transaction"]>[0]>[0];
 
@@ -174,7 +201,18 @@ export async function startWorkflow(participantId: string, workflowId: string, i
       if (!stored) throw new Error("Current presentation evidence is missing");
       if (existing.disposition !== "active") return { ended: true as const, endingStatus: existing.endingStatus, qualityStatus: existing.qualityStatus };
       if (existing.tabNonceHash !== nonceHash(parsed.tabNonce)) return invalidateForSessionInterruption(tx, existing, stored.presentation);
-      return { runId: existing.id, restored: true, presentation: stored.presentation, implementationStatus: workflowModule.metadata.implementationStatus };
+      return {
+        runId: existing.id,
+        restored: true,
+        presentation: stored.presentation,
+        state: existing.state,
+        phase: assignment.phase,
+        goalAchievedEver: existing.goalAchievedEver,
+        lastServerConfirmedIndex: existing.lastObservationIndex,
+        workflowVersion: existing.workflowVersion,
+        executionProtocolVersion: existing.executionProtocolVersion,
+        implementationStatus: workflowModule.metadata.implementationStatus,
+      };
     }
 
     const runId = randomUUID();
@@ -198,6 +236,7 @@ export async function startWorkflow(participantId: string, workflowId: string, i
       observationSchemaVersion: workflowModule.metadata.observationSchemaVersion,
       derivationVersion: workflowModule.metadata.derivationVersion,
       representationVersion: workflowModule.metadata.representationVersion,
+      executionProtocolVersion: LOCAL_FIRST_EXECUTION_PROTOCOL,
       tabNonceHash: nonceHash(parsed.tabNonce),
       state,
       currentPresentationId: presentation.id,
@@ -206,7 +245,18 @@ export async function startWorkflow(participantId: string, workflowId: string, i
       commitmentState: researchStatus.commitmentState,
     });
     await tx.insert(workflowPresentations).values({ id: presentation.id, runId, ordinal: 1, presentation });
-    return { runId, restored: false, presentation, implementationStatus: workflowModule.metadata.implementationStatus };
+    return {
+      runId,
+      restored: false,
+      presentation,
+      state,
+      phase: assignment.phase,
+      goalAchievedEver: researchStatus.goalCurrent,
+      lastServerConfirmedIndex: 0,
+      workflowVersion: workflowModule.metadata.workflowVersion,
+      executionProtocolVersion: LOCAL_FIRST_EXECUTION_PROTOCOL,
+      implementationStatus: workflowModule.metadata.implementationStatus,
+    };
   });
 }
 
@@ -459,6 +509,237 @@ export async function acceptWorkflowAction(participantId: string, workflowId: st
       response,
     });
     return response;
+  });
+}
+
+export async function synchronizeWorkflowActions(participantId: string, workflowId: string, input: unknown) {
+  const parsed = workflowSyncSchema.parse(input);
+  const workflowModule = getWorkflowModule(workflowId);
+  return database().transaction(async (tx) => {
+    await tx.update(workflowRuns).set({ lastObservationIndex: sql`${workflowRuns.lastObservationIndex}` })
+      .where(and(eq(workflowRuns.id, parsed.runId), eq(workflowRuns.participantId, participantId)));
+    const [runRecord] = await tx.select({ run: workflowRuns, phase: cohorts.phase }).from(workflowRuns)
+      .innerJoin(participants, eq(workflowRuns.participantId, participants.id))
+      .innerJoin(cohorts, eq(participants.cohortId, cohorts.id))
+      .where(and(
+        eq(workflowRuns.id, parsed.runId),
+        eq(workflowRuns.participantId, participantId),
+        eq(workflowRuns.workflowId, workflowModule.metadata.id),
+      )).limit(1);
+    if (!runRecord) integrityError("Workflow run not found");
+    const run = runRecord.run;
+    if (run.executionProtocolVersion !== LOCAL_FIRST_EXECUTION_PROTOCOL || parsed.executionProtocolVersion !== LOCAL_FIRST_EXECUTION_PROTOCOL) {
+      integrityError("Execution protocol mismatch");
+    }
+    if (run.tabNonceHash !== nonceHash(parsed.tabNonce)) integrityError("Tab nonce mismatch");
+
+    const [storedPresentation] = await tx.select().from(workflowPresentations)
+      .where(eq(workflowPresentations.id, run.currentPresentationId ?? "")).limit(1);
+    if (!storedPresentation) throw new Error("Current presentation evidence is missing");
+
+    let currentState = stateFrom(run.state);
+    let currentPresentation = storedPresentation.presentation;
+    let currentIndex = run.lastObservationIndex;
+    let goalAchievedEver = run.goalAchievedEver;
+    let disposition = run.disposition;
+    let confirmedThrough = currentIndex;
+    let ended = disposition !== "active";
+    let nextHref: string | null = null;
+    const [lastTimed] = currentIndex > 0
+      ? await tx.select({ timestamp: workflowObservations.clientMonotonicTimestamp }).from(workflowObservations)
+        .where(and(eq(workflowObservations.runId, run.id), eq(workflowObservations.observationIndex, currentIndex))).limit(1)
+      : [];
+    let lastMonotonicTimestamp = lastTimed?.timestamp ?? -1;
+
+    for (const entry of parsed.entries) {
+      const requestFingerprint = fingerprint(entry);
+      const [duplicate] = await tx.select().from(idempotentWorkflowActions)
+        .where(and(
+          eq(idempotentWorkflowActions.runId, run.id),
+          eq(idempotentWorkflowActions.idempotencyKey, entry.idempotencyKey),
+        )).limit(1);
+      const replay = verifyClientClaim(() => resolveIdempotentReplay(duplicate ?? null, requestFingerprint));
+      if (replay) {
+        confirmedThrough = Math.max(confirmedThrough, duplicate!.observationIndex);
+        if (replay && typeof replay === "object" && !Array.isArray(replay)) {
+          ended = replay.ended === true || ended;
+          nextHref = typeof replay.next === "string" ? replay.next : nextHref;
+        }
+        continue;
+      }
+      if (disposition !== "active") integrityError("Terminal workflow runs reject further actions");
+
+      if (currentIndex === 0) {
+        verifyClientClaim(() => assertNextWorkflowIndex(1, entry.observationIndex));
+        if (!workflowJsonEqual(entry.sourcePresentation, currentPresentation)) integrityError("Client source Presentation mismatch");
+        const receiptErrors = validatePresentationReceipt(currentPresentation, {
+          presentationId: entry.receipt.presentationId,
+          renderedSemanticInformationIds: entry.receipt.renderedSemanticInformationIds,
+          renderedSemanticActionIds: entry.receipt.renderedSemanticActionIds,
+          viewport: entry.receipt.viewport,
+          clientMonotonicTimestamp: entry.receipt.clientMonotonicTimestamp,
+          tabNonce: parsed.tabNonce,
+        });
+        if (receiptErrors.length) integrityError(`Presentation evidence mismatch: ${receiptErrors.join("; ")}`);
+        await tx.insert(presentationReceipts).values({
+          id: entry.receipt.id,
+          runId: run.id,
+          presentationId: currentPresentation.id,
+          renderedInformationIds: entry.receipt.renderedSemanticInformationIds,
+          renderedActionIds: entry.receipt.renderedSemanticActionIds,
+          viewportWidth: entry.receipt.viewport.width,
+          viewportHeight: entry.receipt.viewport.height,
+          clientMonotonicTimestamp: entry.receipt.clientMonotonicTimestamp,
+          tabNonceHash: run.tabNonceHash,
+        });
+        const initialStatus = workflowModule.getResearchStatus(currentState);
+        const initialObservation = createObservation({
+          runId: run.id,
+          workflowId: run.workflowId,
+          observationIndex: 1,
+          stateBefore: currentState,
+          stateAfter: currentState,
+          presentation: currentPresentation,
+          availableInformationIds: availableInformationIds(workflowModule, currentState, currentPresentation, run.id, runRecord.phase),
+          representationEvidenceId: representationEvidenceId(currentPresentation.id, entry.receipt.id),
+          actorAction: null,
+          systemEvents: [
+            { id: "core.initial_state_presented", family: "state_presented", payload: { presentationId: currentPresentation.id } },
+            ...(currentPresentation.exposedInformationIds.length
+              ? [{ id: "core.initial_information_exposed", family: "information_exposed" as const, payload: { informationIds: currentPresentation.exposedInformationIds } }]
+              : []),
+          ],
+          beforeStatus: initialStatus,
+          afterStatus: initialStatus,
+          goalAchievedEverBefore: goalAchievedEver,
+        });
+        assertManifestConformance(initialObservation, workflowModule.observationManifest);
+        await tx.insert(workflowObservations).values({
+          runId: run.id,
+          observationIndex: 1,
+          representationEvidenceId: initialObservation.representationEvidenceId,
+          observation: initialObservation,
+        });
+        currentIndex = 1;
+        confirmedThrough = 1;
+      }
+
+      verifyClientClaim(() => assertNextWorkflowIndex(currentIndex, entry.observationIndex));
+      if (entry.clientMonotonicTimestamp <= lastMonotonicTimestamp) integrityError("Action timestamps are not monotonically ordered");
+      if (!workflowJsonEqual(entry.sourcePresentation, currentPresentation)) integrityError("Client source Presentation mismatch");
+      const receiptErrors = validatePresentationReceipt(currentPresentation, {
+        presentationId: entry.receipt.presentationId,
+        renderedSemanticInformationIds: entry.receipt.renderedSemanticInformationIds,
+        renderedSemanticActionIds: entry.receipt.renderedSemanticActionIds,
+        viewport: entry.receipt.viewport,
+        clientMonotonicTimestamp: entry.receipt.clientMonotonicTimestamp,
+        tabNonce: parsed.tabNonce,
+      });
+      if (receiptErrors.length) integrityError(`Presentation evidence mismatch: ${receiptErrors.join("; ")}`);
+      await tx.insert(presentationReceipts).values({
+        id: entry.receipt.id,
+        runId: run.id,
+        presentationId: currentPresentation.id,
+        renderedInformationIds: entry.receipt.renderedSemanticInformationIds,
+        renderedActionIds: entry.receipt.renderedSemanticActionIds,
+        viewportWidth: entry.receipt.viewport.width,
+        viewportHeight: entry.receipt.viewport.height,
+        clientMonotonicTimestamp: entry.receipt.clientMonotonicTimestamp,
+        tabNonceHash: run.tabNonceHash,
+      }).onConflictDoNothing();
+
+      const replayed = verifyClientClaim(() => executeLocalWorkflowAction({
+        runId: run.id,
+        workflowId: run.workflowId,
+        phase: runRecord.phase,
+        state: currentState,
+        presentation: currentPresentation,
+        observationIndex: entry.observationIndex,
+        goalAchievedEver,
+        receiptId: entry.receipt.id,
+        action: entry.action,
+        includeResearchOpportunitySet: true,
+      }));
+      verifyClientClaim(() => assertClientReplayMatches({
+        state: entry.clientStateAfter,
+        presentation: entry.clientPresentationAfter,
+        observation: entry.clientObservation,
+      }, replayed));
+
+      await tx.insert(workflowObservations).values({
+        runId: run.id,
+        observationIndex: entry.observationIndex,
+        representationEvidenceId: replayed.observation.representationEvidenceId,
+        observation: replayed.observation,
+        clientMonotonicTimestamp: entry.clientMonotonicTimestamp,
+        clientWallClockTimestamp: entry.clientWallClockTimestamp,
+      });
+      await tx.insert(workflowPresentations).values({
+        id: replayed.presentation.id,
+        runId: run.id,
+        ordinal: entry.observationIndex + 1,
+        presentation: replayed.presentation,
+      });
+
+      const status = workflowModule.getResearchStatus(replayed.state);
+      currentState = replayed.state;
+      currentPresentation = replayed.presentation;
+      currentIndex = entry.observationIndex;
+      confirmedThrough = currentIndex;
+      goalAchievedEver = replayed.goalAchievedEver;
+      lastMonotonicTimestamp = entry.clientMonotonicTimestamp;
+      ended = replayed.ended;
+      disposition = ended ? "valid_ended" : "active";
+      await tx.update(workflowRuns).set({
+        state: currentState,
+        currentPresentationId: currentPresentation.id,
+        lastObservationIndex: currentIndex,
+        goalCurrent: status.goalCurrent,
+        goalAchievedEver,
+        commitmentState: status.commitmentState,
+        endingStatus: replayed.observation.endingStatus,
+        qualityStatus: replayed.observation.qualityStatus,
+        disposition,
+        endedAt: ended ? new Date() : null,
+      }).where(eq(workflowRuns.id, run.id));
+
+      if (ended) {
+        const rows = await tx.select().from(workflowObservations)
+          .where(eq(workflowObservations.runId, run.id)).orderBy(asc(workflowObservations.observationIndex));
+        const trace = rows.map((row) => row.observation);
+        const validation = workflowModule.validateTrace(trace);
+        if (!validation.valid) throw new Error(`Trace validation failed: ${validation.errors.join("; ")}`);
+        const measures = workflowModule.deriveMeasures(trace);
+        assertDeclaredMeasureIds(measures, workflowModule.measureManifest.definitions.map((definition) => definition.id));
+        if (measures.length) await tx.insert(derivedMeasures).values(measures.map((measure) => ({
+          runId: run.id,
+          measureId: measure.id,
+          derivationVersion: workflowModule.metadata.derivationVersion,
+          status: measure.status,
+          value: measure.value,
+          numerator: measure.numerator,
+          denominator: measure.denominator,
+          evidenceObservationIndexes: measure.evidenceObservationIndexes,
+        })));
+        nextHref = await advanceParticipantAfterRun(tx, participantId, run.assignmentId);
+      }
+
+      const response = JSON.parse(JSON.stringify({
+        duplicate: false,
+        confirmedThrough: currentIndex,
+        ended,
+        next: nextHref,
+      })) as JsonValue;
+      await tx.insert(idempotentWorkflowActions).values({
+        runId: run.id,
+        idempotencyKey: entry.idempotencyKey,
+        requestFingerprint,
+        observationIndex: currentIndex,
+        response,
+      });
+    }
+
+    return { confirmedThrough, ended, next: nextHref, presentation: currentPresentation };
   });
 }
 

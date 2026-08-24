@@ -1,12 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  bigint,
+  doublePrecision,
   integer,
   jsonb,
   pgEnum,
   pgTable,
   primaryKey,
-  real,
   text,
   timestamp,
   uniqueIndex,
@@ -118,6 +119,7 @@ export const workflowRuns = pgTable("workflow_runs", {
   observationSchemaVersion: text("observation_schema_version").notNull(),
   derivationVersion: text("derivation_version").notNull(),
   representationVersion: text("representation_version").notNull(),
+  executionProtocolVersion: text("execution_protocol_version").notNull().default("human-execution-1.0"),
   tabNonceHash: text("tab_nonce_hash").notNull(),
   state: jsonb("state").$type<JsonValue>().notNull(),
   currentPresentationId: text("current_presentation_id"),
@@ -149,7 +151,7 @@ export const presentationReceipts = pgTable("presentation_receipts", {
   renderedActionIds: jsonb("rendered_action_ids").$type<string[]>().notNull(),
   viewportWidth: integer("viewport_width").notNull(),
   viewportHeight: integer("viewport_height").notNull(),
-  clientMonotonicTimestamp: real("client_monotonic_timestamp").notNull(),
+  clientMonotonicTimestamp: doublePrecision("client_monotonic_timestamp").notNull(),
   tabNonceHash: text("tab_nonce_hash").notNull(),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("receipt_run_presentation_unique").on(table.runId, table.presentationId)]);
@@ -159,6 +161,8 @@ export const workflowObservations = pgTable("workflow_observations", {
   observationIndex: integer("observation_index").notNull(),
   representationEvidenceId: text("representation_evidence_id"),
   observation: jsonb("observation").$type<ObservationRecord>().notNull(),
+  clientMonotonicTimestamp: doublePrecision("client_monotonic_timestamp"),
+  clientWallClockTimestamp: bigint("client_wall_clock_timestamp", { mode: "number" }),
   serverTimestamp: timestamp("server_timestamp", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   primaryKey({ columns: [table.runId, table.observationIndex] }),

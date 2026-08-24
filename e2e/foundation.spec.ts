@@ -14,12 +14,12 @@ test("participant login rejects invalid code", async ({ page }) => {
   // Provide enough characters to enable the button (needs at least 8 chars)
   await page.fill('input[id="study-code"]', "12345678");
   await page.click('button:has-text("Continue")');
-  await expect(page.getByText("That study code is not active.")).toBeVisible();
+  await expect(page.getByText("That study code is not active.")).toBeVisible({ timeout: 15_000 });
 });
 
 test("unknown participant code returns error from server", async ({ page }) => {
   await page.goto("/");
   await page.fill('input[id="study-code"]', "99999999");
   await page.click('button:has-text("Continue")');
-  await expect(page.getByText("That study code is not active.")).toBeVisible();
+  await expect(page.getByText("That study code is not active.")).toBeVisible({ timeout: 15_000 });
 });

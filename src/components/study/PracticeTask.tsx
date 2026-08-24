@@ -360,7 +360,7 @@ export function PracticeTask() {
                 {cancelledOnce && (
                   <p className="mt-2 flex items-center gap-1 text-sm font-medium">
                     <Check size={15} />
-                    'Cannot complete' control practiced successfully
+                    “Cannot complete” control practiced successfully
                   </p>
                 )}
               </PracticeStep>

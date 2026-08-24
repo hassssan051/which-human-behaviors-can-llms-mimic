@@ -9,7 +9,11 @@ export function database() {
   if (singleton) return singleton;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required for collected study routes");
-  const client = postgres(url, { prepare: false, max: 5 });
+  const configuredPoolMaximum = Number(process.env.DATABASE_POOL_MAX ?? 5);
+  const client = postgres(url, {
+    prepare: false,
+    max: Number.isInteger(configuredPoolMaximum) && configuredPoolMaximum > 0 ? configuredPoolMaximum : 5,
+  });
   singleton = drizzle(client, { schema });
   return singleton;
 }
